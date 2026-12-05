@@ -1,10 +1,17 @@
 import { useState, type FormEvent } from 'react'
 import { CatAvatar } from '../../components/CatAvatar'
+import { ThemeToggle } from '../../components/ThemeToggle'
+import type { Theme } from '../theme/useTheme'
 import { login, register } from './useAuth'
 
 type Mode = 'login' | 'register'
 
-export function LoginPage() {
+interface Props {
+  theme: Theme
+  onToggleTheme: () => void
+}
+
+export function LoginPage({ theme, onToggleTheme }: Props) {
   const [mode, setMode] = useState<Mode>('login')
   const [username, setUsername] = useState('')
   const [password, setPassword] = useState('')
@@ -36,39 +43,46 @@ export function LoginPage() {
     setError(null)
   }
 
-  const input =
-    'w-full rounded-lg border-2 border-amber-900 bg-white px-3 py-2 text-amber-950 outline-none focus:bg-amber-50'
-
   return (
-    <main className="safe-area flex min-h-dvh flex-col items-center justify-center gap-4 bg-gradient-to-b from-sky-200 to-amber-100 px-4">
-      <h1 className="text-4xl font-black tracking-tight text-amber-950 drop-shadow-[2px_2px_0_white]">MeowDoro</h1>
-      <CatAvatar scale={2} />
+    <div className="safe-area relative flex min-h-dvh flex-col items-center justify-center px-4">
+      <div className="absolute top-4 right-4">
+        <ThemeToggle theme={theme} onToggle={onToggleTheme} />
+      </div>
 
-      <form
-        onSubmit={onSubmit}
-        className="w-full max-w-sm rounded-2xl border-4 border-amber-900/80 bg-amber-50 p-5 shadow-[6px_6px_0_rgba(120,53,15,0.6)]"
-      >
-        <div className="mb-4 grid grid-cols-2 gap-2">
+      <form onSubmit={onSubmit} className="pixel-box w-full max-w-sm p-5 sm:p-6">
+        <div className="mb-4 text-center">
+          <span className="bg-accent text-on-accent border-line font-pixel inline-block border-2 px-2 py-1 text-[9px]">
+            PIXEL STUDY RPG
+          </span>
+          <h1 className="font-pixel mt-3 text-xl sm:text-2xl">MEOWDORO</h1>
+        </div>
+
+        <div className="mb-4 flex justify-center">
+          <div className="cat-stage pixel-inset p-2">
+            <CatAvatar scale={2} />
+          </div>
+        </div>
+
+        <div className="mb-4 grid grid-cols-2 gap-2" role="group" aria-label="Login or register">
           {(['login', 'register'] as const).map((m) => (
             <button
               key={m}
               type="button"
               onClick={() => switchMode(m)}
-              className={`rounded-lg py-1 font-bold capitalize ${
-                mode === m ? 'bg-amber-700 text-amber-50' : 'bg-amber-200 text-amber-900 hover:bg-amber-300'
-              }`}
+              aria-pressed={mode === m}
+              className={`pixel-btn py-1.5 text-xs ${mode === m ? 'pixel-btn-accent' : ''}`}
             >
-              {m === 'login' ? 'Login' : 'Register'}
+              {m === 'login' ? 'LOGIN' : 'REGISTER'}
             </button>
           ))}
         </div>
 
-        <label className="mb-1 block text-sm font-bold text-amber-950" htmlFor="username">
-          Username
+        <label className="mb-1 block text-xs font-bold" htmlFor="username">
+          USERNAME
         </label>
         <input
           id="username"
-          className={input}
+          className="pixel-input text-sm"
           value={username}
           onChange={(e) => setUsername(e.target.value)}
           autoComplete="username"
@@ -76,16 +90,16 @@ export function LoginPage() {
           required
         />
         {mode === 'register' && (
-          <p className="mt-1 text-xs text-amber-900/70">3-16 characters: letters, numbers and _</p>
+          <p className="text-muted mt-1 text-[10px]">3-16 CHARACTERS: LETTERS, NUMBERS AND _</p>
         )}
 
-        <label className="mt-3 mb-1 block text-sm font-bold text-amber-950" htmlFor="password">
-          Password
+        <label className="mt-3 mb-1 block text-xs font-bold" htmlFor="password">
+          PASSWORD
         </label>
         <input
           id="password"
           type="password"
-          className={input}
+          className="pixel-input text-sm"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           autoComplete={mode === 'login' ? 'current-password' : 'new-password'}
@@ -94,13 +108,13 @@ export function LoginPage() {
 
         {mode === 'register' && (
           <>
-            <label className="mt-3 mb-1 block text-sm font-bold text-amber-950" htmlFor="confirm">
-              Confirm password
+            <label className="mt-3 mb-1 block text-xs font-bold" htmlFor="confirm">
+              CONFIRM PASSWORD
             </label>
             <input
               id="confirm"
               type="password"
-              className={input}
+              className="pixel-input text-sm"
               value={confirm}
               onChange={(e) => setConfirm(e.target.value)}
               autoComplete="new-password"
@@ -109,18 +123,18 @@ export function LoginPage() {
           </>
         )}
 
-        <p className="mt-3 min-h-5 text-sm text-red-700" role="alert">
+        <p className="text-danger mt-3 min-h-5 text-xs" role="alert">
           {error}
         </p>
 
         <button
           type="submit"
           disabled={busy}
-          className="mt-1 w-full rounded-xl bg-amber-700 py-2 font-bold text-amber-50 shadow-[3px_3px_0_rgba(69,26,3,0.7)] hover:bg-amber-800 disabled:opacity-60"
+          className="pixel-btn pixel-btn-accent font-pixel mt-1 w-full py-3 text-[11px]"
         >
-          {busy ? 'Please wait...' : mode === 'login' ? 'Login' : 'Create account'}
+          {busy ? 'PLEASE WAIT...' : mode === 'login' ? 'LOGIN' : 'CREATE ACCOUNT'}
         </button>
       </form>
-    </main>
+    </div>
   )
 }

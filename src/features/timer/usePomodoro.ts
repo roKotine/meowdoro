@@ -3,6 +3,9 @@ import { loadJson, saveJson } from '../../lib/localSave'
 import { api, type ServerSession } from '../../lib/api'
 import type { SessionReward } from '../../core/rewards'
 import {
+  adjustFocusMinutes,
+  clampFocusMinutes,
+  DEFAULT_FOCUS_MINUTES,
   idleTimer,
   isComplete,
   pauseTimer,
@@ -14,7 +17,6 @@ import {
 import { sessionToTimer } from './sessionToTimer'
 
 const MIN = 60_000
-export const FOCUS_OPTIONS = [25, 50, 60, 90] as const
 export const BREAK_MINUTES = 5
 
 const NO_REWARD: SessionReward = { minutes: 0, coins: 0, xp: 0 }
@@ -32,7 +34,9 @@ interface Options {
  * Pausing keeps the reward rate; stopping ends the session (rate resets).
  */
 export function usePomodoro({ onFocusEnded }: Options) {
-  const [focusMinutes, setFocusMinutes] = useState<number>(() => loadJson('focusMinutes', { v: 25 }).v)
+  const [focusMinutes, setFocusMinutes] = useState<number>(() =>
+    clampFocusMinutes(loadJson('focusMinutes', { v: DEFAULT_FOCUS_MINUTES }).v),
+  )
   const [timer, setTimer] = useState<TimerState>(() => idleTimer('focus', focusMinutes * MIN))
   const [now, setNow] = useState(() => Date.now())
   const [lastReward, setLastReward] = useState<SessionReward | null>(null)
@@ -156,13 +160,15 @@ export function usePomodoro({ onFocusEnded }: Options) {
     [timer.status, focusMinutes],
   )
 
-  const chooseFocusMinutes = useCallback(
-    (m: number) => {
-      if (timer.status !== 'idle') return
+  /** The +5 / -5 buttons. Only while the focus timer is not running. */
+  const changeFocusMinutes = useCallback(
+    (delta: number) => {
+      if (timer.status !== 'idle' || timer.mode !== 'focus') return
+      const m = adjustFocusMinutes(focusMinutes, delta)
       setFocusMinutes(m)
-      if (timer.mode === 'focus') setTimer(idleTimer('focus', m * MIN))
+      setTimer(idleTimer('focus', m * MIN))
     },
-    [timer.status, timer.mode],
+    [timer.status, timer.mode, focusMinutes],
   )
 
   return {
@@ -177,6 +183,6 @@ export function usePomodoro({ onFocusEnded }: Options) {
     resume,
     stop,
     switchMode,
-    chooseFocusMinutes,
+    changeFocusMinutes,
   }
 }

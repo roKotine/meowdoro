@@ -1,5 +1,33 @@
 import { describe, expect, it } from 'vitest'
-import { elapsedMs, formatClock, isComplete, pauseTimer, remainingMs, resumeTimer, startTimer } from './timer'
+import {
+  adjustFocusMinutes,
+  clampFocusMinutes,
+  elapsedMs,
+  formatClock,
+  isComplete,
+  pauseTimer,
+  remainingMs,
+  resumeTimer,
+  startTimer,
+} from './timer'
+
+describe('focus length (+5 / -5)', () => {
+  it('adds and removes 5 minutes', () => {
+    expect(adjustFocusMinutes(25, 5)).toBe(30)
+    expect(adjustFocusMinutes(25, -5)).toBe(20)
+  })
+
+  it('caps at 90 and never goes below 5', () => {
+    expect(adjustFocusMinutes(90, 5)).toBe(90)
+    expect(adjustFocusMinutes(88, 5)).toBe(90)
+    expect(adjustFocusMinutes(5, -5)).toBe(5)
+  })
+
+  it('repairs bad saved values', () => {
+    expect(clampFocusMinutes(500)).toBe(90)
+    expect(clampFocusMinutes(Number.NaN)).toBe(25)
+  })
+})
 
 const MIN = 60_000
 

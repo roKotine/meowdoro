@@ -55,6 +55,21 @@ export function isComplete(s: TimerState, now: number): boolean {
   return s.status !== 'idle' && remainingMs(s, now) <= 0
 }
 
+/* ---- Focus length setting (the +5 / -5 buttons) ---- */
+export const FOCUS_MIN_MINUTES = 5
+export const FOCUS_MAX_MINUTES = 90
+export const FOCUS_STEP_MINUTES = 5
+export const DEFAULT_FOCUS_MINUTES = 25
+
+export function clampFocusMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes)) return DEFAULT_FOCUS_MINUTES
+  return Math.min(FOCUS_MAX_MINUTES, Math.max(FOCUS_MIN_MINUTES, Math.round(minutes)))
+}
+
+export function adjustFocusMinutes(current: number, delta: number): number {
+  return clampFocusMinutes(current + delta)
+}
+
 export function formatClock(ms: number): string {
   const totalSec = Math.ceil(Math.max(0, ms) / 1000)
   const m = Math.floor(totalSec / 60)

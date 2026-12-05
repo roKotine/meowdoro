@@ -1,11 +1,158 @@
 @import "tailwindcss";
 
+/* =============================================================================
+   THEME PALETTES
+   Every colour in the app comes from these variables, so night mode is just a
+   different set of values. Use them in Tailwind as bg-panel, text-ink, etc.
+   ============================================================================= */
+:root {
+  --page: #e8dcc4;
+  --page-dot: #d8c6a2;
+  --panel: #fbf6ea;
+  --panel-alt: #f2e8d5;
+  --inset: #e6d7bd;
+  --line: #1e1b2e;        /* borders + hard shadows */
+  --ink: #1e1b2e;         /* main text */
+  --muted: #6b6478;       /* secondary text */
+  --accent: #ff8c42;
+  --accent-hover: #ff9d5c;
+  --on-accent: #ffffff;
+  --coin: #f5b700;
+  --xp: #4caf50;
+  --screen: #1e1b2e;      /* digital timer display */
+  --screen-text: #ff8c42;
+  --btn: #ffffff;
+  --btn-hover: #fff3d6;
+  --danger: #c2410c;
+  color-scheme: light;
+}
+
+[data-theme='dark'] {
+  --page: #15121f;
+  --page-dot: #231d33;
+  --panel: #2b2438;
+  --panel-alt: #342b45;
+  --inset: #1f1a2c;
+  --line: #07060c;
+  --ink: #f2e8d5;
+  --muted: #a89fb8;
+  --accent: #e0763a;
+  --accent-hover: #f08a4e;
+  --on-accent: #ffffff;
+  --coin: #f5b700;
+  --xp: #57c45c;
+  --screen: #0e0b16;
+  --screen-text: #ffa45c;
+  --btn: #3d3350;
+  --btn-hover: #4a3e60;
+  --danger: #ff8a65;
+  color-scheme: dark;
+}
+
+@theme inline {
+  --color-page: var(--page);
+  --color-panel: var(--panel);
+  --color-panel-alt: var(--panel-alt);
+  --color-inset: var(--inset);
+  --color-line: var(--line);
+  --color-ink: var(--ink);
+  --color-muted: var(--muted);
+  --color-accent: var(--accent);
+  --color-on-accent: var(--on-accent);
+  --color-coin: var(--coin);
+  --color-xp: var(--xp);
+  --color-screen: var(--screen);
+  --color-screen-text: var(--screen-text);
+  --color-danger: var(--danger);
+}
+
 @theme {
-  --animate-bob: bob 1.2s ease-in-out infinite;
+  --font-pixel: 'Press Start 2P', monospace;  /* headings, timer digits */
+  --font-body: 'Silkscreen', monospace;       /* everything else */
+
+  --animate-bob: bob 1.2s steps(2, jump-none) infinite;
   @keyframes bob {
     0%, 100% { transform: translateY(0); }
     50% { transform: translateY(-6px); }
   }
+}
+
+/* =============================================================================
+   PIXEL UI PIECES
+   ============================================================================= */
+@layer components {
+  .pixel-box {
+    background: var(--panel);
+    border: 3px solid var(--line);
+    box-shadow: 4px 4px 0 var(--line);
+    border-radius: 4px;
+  }
+
+  .pixel-inset {
+    background: var(--inset);
+    border: 3px solid var(--line);
+    box-shadow: inset 3px 3px 0 rgb(0 0 0 / 0.12);
+    border-radius: 3px;
+  }
+
+  .pixel-btn {
+    background: var(--btn);
+    color: var(--ink);
+    border: 3px solid var(--line);
+    box-shadow: 3px 3px 0 var(--line);
+    border-radius: 3px;
+    cursor: pointer;
+    user-select: none;
+    transition: background-color 0.1s;
+  }
+  .pixel-btn:hover:not(:disabled) { background: var(--btn-hover); }
+  .pixel-btn:active:not(:disabled) {
+    transform: translate(2px, 2px);
+    box-shadow: 1px 1px 0 var(--line);
+  }
+  .pixel-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+  .pixel-btn:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+  .pixel-btn-accent {
+    background: var(--accent);
+    color: var(--on-accent);
+    text-shadow: 1px 1px 0 var(--line);
+  }
+  .pixel-btn-accent:hover:not(:disabled) { background: var(--accent-hover); }
+
+  .pixel-input {
+    width: 100%;
+    background: var(--btn);
+    color: var(--ink);
+    border: 3px solid var(--line);
+    border-radius: 3px;
+    padding: 0.5rem 0.75rem;
+    outline: none;
+  }
+  .pixel-input:focus { border-color: var(--accent); }
+
+  /* Dotted backdrop behind the cat. */
+  .cat-stage {
+    background-color: var(--inset);
+    background-image: radial-gradient(var(--page-dot) 2px, transparent 2px);
+    background-size: 16px 16px;
+  }
+}
+
+/* =============================================================================
+   BASE
+   ============================================================================= */
+html {
+  background-color: var(--page);
+  background-image: radial-gradient(var(--page-dot) 2px, transparent 2px);
+  background-size: 32px 32px;
+}
+
+body {
+  margin: 0;
+  color: var(--ink);
+  font-family: var(--font-body);
+  -webkit-font-smoothing: none;
 }
 
 /* Keep pixel art crisp when scaled up. */
@@ -15,11 +162,6 @@
 
 /* Respect phone notches / home bars (for the future mobile build). */
 .safe-area {
-  padding-top: max(2rem, env(safe-area-inset-top));
-  padding-bottom: max(2rem, env(safe-area-inset-bottom));
-}
-
-body {
-  margin: 0;
-  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+  padding-top: max(1rem, env(safe-area-inset-top));
+  padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }

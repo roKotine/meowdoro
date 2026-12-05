@@ -1,48 +1,46 @@
-import { CatAvatar } from './components/CatAvatar'
-import { PlayerStats } from './components/PlayerStats'
-import { TimerPanel } from './components/TimerPanel'
+import { CatCard } from './components/CatCard'
+import { TimerCard } from './components/TimerCard'
+import { TopBar } from './components/TopBar'
 import { LoginPage } from './features/auth/LoginPage'
 import { logout, useAuth } from './features/auth/useAuth'
 import { usePlayer } from './features/player/usePlayer'
+import { useTheme, type Theme } from './features/theme/useTheme'
 import { usePomodoro } from './features/timer/usePomodoro'
 
 export default function App() {
   const { session, loading } = useAuth()
+  const { theme, toggle } = useTheme()
 
   if (loading) {
-    return <div className="flex min-h-dvh items-center justify-center bg-amber-100 text-amber-900">Loading…</div>
+    return <div className="font-pixel flex min-h-dvh items-center justify-center text-xs">LOADING...</div>
   }
-  if (!session) return <LoginPage />
+  if (!session) return <LoginPage theme={theme} onToggleTheme={toggle} />
   // key: remount everything if a different player logs in.
-  return <Home key={session.user.id} userId={session.user.id} />
+  return <Home key={session.user.id} userId={session.user.id} theme={theme} onToggleTheme={toggle} />
 }
 
-function Home({ userId }: { userId: string }) {
+interface HomeProps {
+  userId: string
+  theme: Theme
+  onToggleTheme: () => void
+}
+
+function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const { profile, error, refresh } = usePlayer(userId)
   const pomo = usePomodoro({ onFocusEnded: refresh })
   const studying = pomo.timer.mode === 'focus' && pomo.timer.status === 'running'
 
   return (
-    <main className="safe-area flex min-h-dvh flex-col items-center gap-6 bg-gradient-to-b from-sky-200 to-amber-100 px-4 py-8">
-      <div className="flex w-full max-w-sm items-center justify-between">
-        <h1 className="text-4xl font-black tracking-tight text-amber-950 drop-shadow-[2px_2px_0_white]">MeowDoro</h1>
-        <button
-          onClick={() => void logout()}
-          className="rounded-lg border-2 border-amber-800 px-3 py-1 text-sm font-bold text-amber-900 hover:bg-amber-100"
-        >
-          Log out
-        </button>
-      </div>
+    <div className="safe-area mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-3 sm:px-4">
+      <TopBar theme={theme} onToggleTheme={onToggleTheme} onLogout={() => void logout()} />
 
-      {profile ? (
-        <PlayerStats profile={profile} />
-      ) : (
-        <p className="text-sm text-amber-900">{error ?? 'Loading your cat…'}</p>
-      )}
-
-      <CatAvatar scale={3} className={studying ? 'animate-bob' : ''} />
-
-      <TimerPanel pomo={pomo} />
-    </main>
+      {/* Wireframe layout: cat card (left) + timer (centre).
+          The right column (chat, fishtank) and the study group panel are
+          added in their own milestones. */}
+      <main className="grid items-start gap-4 lg:grid-cols-2">
+        <CatCard profile={profile} error={error} studying={studying} />
+        <TimerCard pomo={pomo} />
+      </main>
+    </div>
   )
 }
