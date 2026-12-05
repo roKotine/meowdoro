@@ -58,16 +58,32 @@ export function TimerPanel({ pomo }: { pomo: Pomodoro }) {
 
       <div className="mt-5 flex justify-center gap-3">
         {idle && (
-          <Btn onClick={pomo.start}>{isFocus ? 'Start focus' : 'Start break'}</Btn>
+          <Btn onClick={pomo.start} disabled={pomo.busy}>
+            {isFocus ? 'Start focus' : 'Start break'}
+          </Btn>
         )}
-        {timer.status === 'running' && <Btn onClick={pomo.pause}>Pause</Btn>}
-        {timer.status === 'paused' && <Btn onClick={pomo.resume}>Resume</Btn>}
+        {timer.status === 'running' && (
+          <Btn onClick={pomo.pause} disabled={pomo.busy}>
+            Pause
+          </Btn>
+        )}
+        {timer.status === 'paused' && (
+          <Btn onClick={pomo.resume} disabled={pomo.busy}>
+            Resume
+          </Btn>
+        )}
         {!idle && (
-          <Btn onClick={pomo.stop} variant="ghost">
+          <Btn onClick={pomo.stop} disabled={pomo.busy} variant="ghost">
             Stop
           </Btn>
         )}
       </div>
+
+      {pomo.error && (
+        <p className="mt-3 text-center text-sm text-red-700" role="alert">
+          {pomo.error}
+        </p>
+      )}
 
       {lastReward && idle && (
         <p className="mt-4 rounded-lg bg-amber-200 p-2 text-center text-sm text-amber-950">
@@ -83,20 +99,23 @@ export function TimerPanel({ pomo }: { pomo: Pomodoro }) {
 function Btn({
   children,
   onClick,
+  disabled = false,
   variant = 'solid',
 }: {
   children: ReactNode
   onClick: () => void
+  disabled?: boolean
   variant?: 'solid' | 'ghost'
 }) {
   return (
     <button
       onClick={onClick}
-      className={
+      disabled={disabled}
+      className={`disabled:cursor-wait disabled:opacity-60 ${
         variant === 'solid'
           ? 'rounded-xl bg-amber-700 px-5 py-2 font-bold text-amber-50 shadow-[3px_3px_0_rgba(69,26,3,0.7)] hover:bg-amber-800 active:translate-y-0.5'
           : 'rounded-xl border-2 border-amber-700 px-5 py-2 font-bold text-amber-800 hover:bg-amber-100'
-      }
+      }`}
     >
       {children}
     </button>

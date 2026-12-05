@@ -33,5 +33,12 @@ Milestone 1 in progress:
 - [x] MeowCoin + XP rewards
 - [x] Level progression
 - [x] Basic cat avatar (layer-ready)
-- [ ] Login / register (Supabase)
-- [ ] Server-validated rewards & cloud save
+- [x] Login / register (Supabase, username + password)
+- [x] Server-validated rewards & cloud save
+
+## Database
+
+SQL files in `supabase/migrations/` are run in order in the Supabase
+SQL Editor. Players can only READ their own data; coins/XP are changed
+only by server functions (`start_focus`, `pause_focus`, `resume_focus`,
+`end_focus`), which calculate rewards from the server clock.

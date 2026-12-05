@@ -1,27 +1,23 @@
 import { useCallback, useEffect, useState } from 'react'
-import { loadJson, saveJson } from '../../lib/localSave'
-import type { SessionReward } from '../../core/rewards'
+import { api, type Profile } from '../../lib/api'
 
-export interface PlayerData {
-  coins: number
-  totalXp: number
-  totalFocusMinutes: number
-}
+/** Loads the player's profile (coins, XP, minutes) from the server. */
+export function usePlayer(userId: string) {
+  const [profile, setProfile] = useState<Profile | null>(null)
+  const [error, setError] = useState<string | null>(null)
 
-const EMPTY: PlayerData = { coins: 0, totalXp: 0, totalFocusMinutes: 0 }
+  const refresh = useCallback(async () => {
+    try {
+      setProfile(await api.getProfile(userId))
+      setError(null)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Could not load your profile.')
+    }
+  }, [userId])
 
-export function usePlayer() {
-  const [player, setPlayer] = useState<PlayerData>(() => loadJson('player', EMPTY))
+  useEffect(() => {
+    void refresh()
+  }, [refresh])
 
-  useEffect(() => saveJson('player', player), [player])
-
-  const applyReward = useCallback((r: SessionReward) => {
-    setPlayer((p) => ({
-      coins: p.coins + r.coins,
-      totalXp: p.totalXp + r.xp,
-      totalFocusMinutes: p.totalFocusMinutes + r.minutes,
-    }))
-  }, [])
-
-  return { player, applyReward }
+  return { profile, error, refresh }
 }
