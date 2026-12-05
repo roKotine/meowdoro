@@ -1,0 +1,25 @@
+@import "tailwindcss";
+
+@theme {
+  --animate-bob: bob 1.2s ease-in-out infinite;
+  @keyframes bob {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-6px); }
+  }
+}
+
+/* Keep pixel art crisp when scaled up. */
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Respect phone notches / home bars (for the future mobile build). */
+.safe-area {
+  padding-top: max(2rem, env(safe-area-inset-top));
+  padding-bottom: max(2rem, env(safe-area-inset-bottom));
+}
+
+body {
+  margin: 0;
+  font-family: ui-rounded, "Segoe UI", system-ui, sans-serif;
+}

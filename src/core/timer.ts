@@ -1,0 +1,63 @@
+/**
+ * Timestamp-based Pomodoro timer (design doc section 8).
+ *
+ * Elapsed time is computed from Date.now() differences instead of counting
+ * interval ticks, so the timer stays correct if the browser tab sleeps or a
+ * mobile app is suspended. All functions are pure: (state, now) -> new state.
+ */
+
+export type TimerMode = 'focus' | 'break'
+export type TimerStatus = 'idle' | 'running' | 'paused'
+
+export interface TimerState {
+  mode: TimerMode
+  status: TimerStatus
+  durationMs: number
+  /** Timestamp of the most recent start/resume, null when not running. */
+  runningSince: number | null
+  /** Time accumulated before the most recent resume. */
+  accumulatedMs: number
+}
+
+export const idleTimer = (mode: TimerMode, durationMs: number): TimerState => ({
+  mode,
+  status: 'idle',
+  durationMs,
+  runningSince: null,
+  accumulatedMs: 0,
+})
+
+export function startTimer(mode: TimerMode, durationMs: number, now: number): TimerState {
+  return { mode, status: 'running', durationMs, runningSince: now, accumulatedMs: 0 }
+}
+
+export function pauseTimer(s: TimerState, now: number): TimerState {
+  if (s.status !== 'running') return s
+  return { ...s, status: 'paused', runningSince: null, accumulatedMs: elapsedMs(s, now) }
+}
+
+export function resumeTimer(s: TimerState, now: number): TimerState {
+  if (s.status !== 'paused') return s
+  return { ...s, status: 'running', runningSince: now }
+}
+
+/** Elapsed time, never exceeding the session duration. */
+export function elapsedMs(s: TimerState, now: number): number {
+  const live = s.status === 'running' && s.runningSince !== null ? now - s.runningSince : 0
+  return Math.min(s.durationMs, s.accumulatedMs + Math.max(0, live))
+}
+
+export function remainingMs(s: TimerState, now: number): number {
+  return s.durationMs - elapsedMs(s, now)
+}
+
+export function isComplete(s: TimerState, now: number): boolean {
+  return s.status !== 'idle' && remainingMs(s, now) <= 0
+}
+
+export function formatClock(ms: number): string {
+  const totalSec = Math.ceil(Math.max(0, ms) / 1000)
+  const m = Math.floor(totalSec / 60)
+  const sec = totalSec % 60
+  return `${String(m).padStart(2, '0')}:${String(sec).padStart(2, '0')}`
+}
