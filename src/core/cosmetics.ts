@@ -18,6 +18,16 @@ export const COSMETIC_SLOTS: { slot: CosmeticSlot; label: string }[] = [
 ]
 
 /** Drawing order, back to front. 'cat' is the breed sprite itself. */
+/**
+ * The cosmetic sprites were drawn a little low for Basemeow, so every
+ * cosmetic layer is lifted this many sprite pixels (of 64). Change this one
+ * number to nudge all cosmetics up/down.
+ */
+export const COSMETIC_LIFT_PX = 2
+
+/** CSS transform that lifts a cosmetic layer by COSMETIC_LIFT_PX. */
+export const COSMETIC_LIFT = `translateY(-${(COSMETIC_LIFT_PX / 64) * 100}%)`
+
 export const LAYER_ORDER: (CosmeticSlot | 'cat')[] = ['wings', 'cat', 'body', 'neck', 'face', 'eyes', 'hat']
 
 export const RARITY_COLORS: Record<Rarity | 'unusual', string> = {

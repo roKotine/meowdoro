@@ -1,4 +1,4 @@
-import { LAYER_ORDER } from '../core/cosmetics'
+import { COSMETIC_LIFT, LAYER_ORDER } from '../core/cosmetics'
 import type { CosmeticSlot, UnusualEffect } from '../lib/api'
 import { UnusualEffectLayer } from './UnusualEffectLayer'
 
@@ -6,7 +6,7 @@ import { UnusualEffectLayer } from './UnusualEffectLayer'
  * Layered cat avatar (design doc section 1).
  *
  * Every layer is a 64x64 PNG with the item drawn exactly where it sits on
- * the cat, so layers are simply stacked - no offsets needed.
+ * the cat; cosmetic layers are lifted by COSMETIC_LIFT_PX to line up.
  * Order (back to front): wings, cat, body, neck, face, eyes, hat, effects.
  */
 
@@ -39,6 +39,7 @@ export function CatAvatar({ body = 'cats/basemeow.png', equipped = {}, effects =
             alt={layer === 'cat' ? 'Your cat' : ''}
             draggable={false}
             className="pixelated absolute inset-0 h-full w-full select-none"
+                style={layer === 'cat' ? undefined : { transform: COSMETIC_LIFT }}
           />
         )
       })}
