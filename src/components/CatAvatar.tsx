@@ -15,7 +15,7 @@ const LAYER_ORDER: (CosmeticSlot | 'body')[] = ['wings', 'body', 'shirt', 'face'
 const SPRITE_SIZE = 64
 
 interface Props {
-  /** Path under public/sprites, e.g. "cat/base.png". */
+  /** Path under public/sprites, e.g. "cats/basemeow.png". */
   body?: string
   equipped?: Partial<Record<CosmeticSlot, string>>
   /** Whole-number scale keeps pixel art crisp. */
@@ -25,7 +25,7 @@ interface Props {
 
 const spriteUrl = (path: string) => `${import.meta.env.BASE_URL}sprites/${path}`
 
-export function CatAvatar({ body = 'cat/base.png', equipped = {}, scale = 3, className = '' }: Props) {
+export function CatAvatar({ body = 'cats/basemeow.png', equipped = {}, scale = 3, className = '' }: Props) {
   const size = SPRITE_SIZE * scale
   return (
     <div className={`relative ${className}`} style={{ width: size, height: size }}>

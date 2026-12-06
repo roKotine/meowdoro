@@ -36,9 +36,19 @@ Milestone 1 in progress:
 - [x] Login / register (Supabase, username + password)
 - [x] Server-validated rewards & cloud save
 
+Milestone 2 in progress:
+
+- [x] Shop tab: cat breeds (150 MeowCoins each, bought + equipped server-side)
+- [x] New base cat (Basemeow) and sprite XP bar
+- [ ] Layered cosmetics & wardrobe
+- [ ] Gacha crates
+- [ ] Fishing minigame
+
 ## Database
 
 SQL files in `supabase/migrations/` are run in order in the Supabase
 SQL Editor. Players can only READ their own data; coins/XP are changed
 only by server functions (`start_focus`, `pause_focus`, `resume_focus`,
-`end_focus`), which calculate rewards from the server clock.
+`end_focus`), which calculate rewards from the server clock. Shop prices
+live in the `items` table (edit them in Supabase, no code change needed);
+`buy_shop_item` / `equip_breed` check balance and ownership server-side.
