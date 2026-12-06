@@ -11,11 +11,8 @@ export function breedSprite(equippedBreed: string | null | undefined, catalog: C
 
 /** Shop sections, in display order. A section only shows if it has items for sale. */
 export const SHOP_CATEGORIES: { category: CatalogItem['category']; label: string }[] = [
+  { category: 'box', label: 'GACHA BOXES' },
   { category: 'breed', label: 'CAT BREEDS' },
-  { category: 'hat', label: 'HATS' },
-  { category: 'face', label: 'FACE ITEMS' },
-  { category: 'shirt', label: 'SHIRTS' },
-  { category: 'wings', label: 'WINGS' },
   { category: 'background', label: 'BACKGROUNDS' },
   { category: 'title', label: 'TITLES' },
 ]

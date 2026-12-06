@@ -4,6 +4,8 @@ import { TimerCard } from './components/TimerCard'
 import { TopBar, type Tab } from './components/TopBar'
 import { LoginPage } from './features/auth/LoginPage'
 import { logout, useAuth } from './features/auth/useAuth'
+import { buildLook } from './core/cosmetics'
+import { InventoryPage } from './features/inventory/InventoryPage'
 import { usePlayer } from './features/player/usePlayer'
 import { breedSprite } from './features/shop/breeds'
 import { ShopPage } from './features/shop/ShopPage'
@@ -29,40 +31,59 @@ interface HomeProps {
   onToggleTheme: () => void
 }
 
+const TABS: Tab[] = ['home', 'shop', 'inventory']
+
 /** Current tab lives in the URL hash (#shop) so a refresh stays on the same page. */
 function tabFromHash(): Tab {
-  return window.location.hash === '#shop' ? 'shop' : 'home'
+  const t = window.location.hash.slice(1) as Tab
+  return TABS.includes(t) ? t : 'home'
 }
 
 function Home({ userId, theme, onToggleTheme }: HomeProps) {
-  const { profile, inventory, error, refresh } = usePlayer(userId)
+  const { profile, inventory, equipped, error, refresh } = usePlayer(userId)
   const catalog = useCatalog()
   // The timer lives here (not in a tab), so it keeps running while you shop.
   const pomo = usePomodoro({ onFocusEnded: refresh })
   const studying = pomo.timer.mode === 'focus' && pomo.timer.status === 'running'
   const [tab, setTab] = useState<Tab>(tabFromHash)
+  const look = buildLook(equipped, catalog.items)
 
   function navigate(next: Tab) {
     setTab(next)
     const url = next === 'home' ? window.location.pathname + window.location.search : '#' + next
     window.history.replaceState(null, '', url)
+    window.scrollTo(0, 0)
   }
 
   return (
     <div className="safe-area mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-3 sm:px-4">
       <TopBar tab={tab} onNavigate={navigate} theme={theme} onToggleTheme={onToggleTheme} onLogout={() => void logout()} />
 
-      {tab === 'shop' ? (
+      {tab === 'shop' && (
         <main>
           <ShopPage
             profile={profile}
             inventory={inventory}
-            catalog={catalog.items}
-            catalogError={catalog.error}
+            catalog={catalog}
+            onChanged={refresh}
+            onGoToInventory={() => navigate('inventory')}
+          />
+        </main>
+      )}
+
+      {tab === 'inventory' && (
+        <main>
+          <InventoryPage
+            profile={profile}
+            inventory={inventory}
+            equipped={equipped}
+            catalog={catalog}
             onChanged={refresh}
           />
         </main>
-      ) : (
+      )}
+
+      {tab === 'home' && (
         /* Wireframe layout: cat card (left) + timer (centre).
            The right column (chat, fishtank) and the study group panel are
            added in their own milestones. */
@@ -70,6 +91,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
           <CatCard
             profile={profile}
             catSprite={breedSprite(profile?.equipped_breed, catalog.items)}
+            look={look}
             error={error}
             studying={studying}
           />

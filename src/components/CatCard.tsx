@@ -1,3 +1,4 @@
+import type { Look } from '../core/cosmetics'
 import { levelFromTotalXp, MAX_LEVEL } from '../core/progression'
 import type { Profile } from '../lib/api'
 import { CatAvatar } from './CatAvatar'
@@ -8,13 +9,15 @@ interface Props {
   profile: Profile | null
   /** Sprite of the equipped breed (path under public/sprites/). */
   catSprite: string
+  /** Worn cosmetics + Unusual effects. */
+  look: Look
   /** Error text if the profile failed to load. */
   error: string | null
   studying: boolean
 }
 
 /** Left card from the wireframe: name | coins, the cat, level + XP bar. */
-export function CatCard({ profile, catSprite, error, studying }: Props) {
+export function CatCard({ profile, catSprite, look, error, studying }: Props) {
   const info = levelFromTotalXp(profile?.total_xp ?? 0)
   const atMax = info.level >= MAX_LEVEL
   const progress = atMax ? 1 : info.xpIntoLevel / info.xpForThisLevel
@@ -38,7 +41,13 @@ export function CatCard({ profile, catSprite, error, studying }: Props) {
 
       {/* Cat stage */}
       <div className="cat-stage flex min-h-64 flex-1 flex-col items-center justify-center gap-3 p-6">
-        <CatAvatar body={catSprite} scale={4} className={studying ? 'animate-bob' : ''} />
+        <CatAvatar
+          body={catSprite}
+          equipped={look.cosmetics}
+          effects={look.effects}
+          scale={4}
+          className={studying ? 'animate-bob' : ''}
+        />
         {error && <p className="text-danger text-center text-xs">{error}</p>}
       </div>
 

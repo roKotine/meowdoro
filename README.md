@@ -40,8 +40,8 @@ Milestone 2 in progress:
 
 - [x] Shop tab: cat breeds (150 MeowCoins each, bought + equipped server-side)
 - [x] New base cat (Basemeow) and sprite XP bar
-- [ ] Layered cosmetics & wardrobe
-- [ ] Gacha crates
+- [x] Layered cosmetics (6 types) + Inventory tab
+- [x] Gacha boxes (Alpha Box #1), server-rolled, CS:GO-style opening, Unusual effects
 - [ ] Fishing minigame
 
 ## Database

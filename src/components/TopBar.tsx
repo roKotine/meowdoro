@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 import type { Theme } from '../features/theme/useTheme'
 import { ThemeToggle } from './ThemeToggle'
 
-export type Tab = 'home' | 'shop'
+export type Tab = 'home' | 'shop' | 'inventory'
 
 interface Props {
   tab: Tab
@@ -19,7 +19,7 @@ interface Props {
 export function TopBar({ tab, onNavigate, theme, onToggleTheme, onLogout }: Props) {
   return (
     <header className="pixel-box flex flex-wrap items-center gap-2 p-2">
-      <nav aria-label="Main" className="flex items-center gap-1.5">
+      <nav aria-label="Main" className="flex flex-wrap items-center gap-1.5">
         <TabButton active={tab === 'home'} onClick={() => onNavigate('home')}>
           <HomeIcon />
           HOME
@@ -27,6 +27,10 @@ export function TopBar({ tab, onNavigate, theme, onToggleTheme, onLogout }: Prop
         <TabButton active={tab === 'shop'} onClick={() => onNavigate('shop')}>
           <ShopIcon />
           SHOP
+        </TabButton>
+        <TabButton active={tab === 'inventory'} onClick={() => onNavigate('inventory')}>
+          <BagIcon />
+          INVENTORY
         </TabButton>
       </nav>
 
@@ -66,6 +70,14 @@ function ShopIcon() {
   return (
     <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges">
       <path d="M2 2h12v3H2zM3 6h10v8H9v-4H7v4H3z" />
+    </svg>
+  )
+}
+
+function BagIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true" shapeRendering="crispEdges">
+      <path d="M5 1h6v2h3v12H2V3h3zm2 2h2V3H7zM5 7v2h6V7z" />
     </svg>
   )
 }

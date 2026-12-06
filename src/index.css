@@ -165,3 +165,48 @@ body {
   padding-top: max(1rem, env(safe-area-inset-top));
   padding-bottom: max(1rem, env(safe-area-inset-bottom));
 }
+
+/* =============================================================================
+   UNUSUAL EFFECTS + GACHA ANIMATIONS
+   ============================================================================= */
+.fx-flame {
+  animation: fx-flame-rise 1.4s steps(7, end) infinite;
+  opacity: 0;
+}
+@keyframes fx-flame-rise {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  15% { opacity: 1; }
+  100% { transform: translateY(calc(var(--fx-size) * -0.3)) scale(0.4); opacity: 0; }
+}
+
+.fx-orbit { animation: fx-spin 2.4s linear infinite; }
+@keyframes fx-spin { to { transform: rotate(360deg); } }
+
+.fx-orb {
+  width: calc(var(--fx-size) * 0.11);
+  height: calc(var(--fx-size) * 0.11);
+  margin: calc(var(--fx-size) * -0.055);
+  border-radius: 30%;
+  background: radial-gradient(circle at 35% 35%, #b388ff 0 20%, #4a1d8c 45%, #12051f 75%);
+  box-shadow: 0 0 calc(var(--fx-size) * 0.08) #8b5cf6;
+}
+
+/* Closed box wobbles while the reel spins. */
+.box-shake { animation: box-shake 0.5s steps(4, end) infinite; }
+@keyframes box-shake {
+  0%, 100% { transform: rotate(0deg); }
+  25% { transform: rotate(-6deg); }
+  75% { transform: rotate(6deg); }
+}
+
+/* Winning card pulses once revealed. */
+.reveal-pop { animation: reveal-pop 0.45s steps(5, end); }
+@keyframes reveal-pop {
+  0% { transform: scale(0.6); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fx-flame, .fx-orbit, .box-shake, .reveal-pop, .animate-bob { animation: none; }
+  .fx-flame { opacity: 0.8; }
+}

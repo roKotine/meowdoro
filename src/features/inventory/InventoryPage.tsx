@@ -1,0 +1,272 @@
+import { useState, type ReactNode } from 'react'
+import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
+import { ItemIcon } from '../../components/ItemIcon'
+import { borderColor, buildLook, COSMETIC_SLOTS, EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
+import {
+  api,
+  type CatalogItem,
+  type CosmeticSlot,
+  type EquippedEntry,
+  type InventoryEntry,
+  type Profile,
+} from '../../lib/api'
+import { BASE_CAT, breedSprite } from '../shop/breeds'
+import type { Catalog } from '../shop/useCatalog'
+import { CaseOpening } from './CaseOpening'
+
+interface Props {
+  profile: Profile | null
+  inventory: InventoryEntry[]
+  equipped: EquippedEntry[]
+  catalog: Catalog
+  onChanged: () => Promise<void>
+}
+
+/** Inventory tab: open boxes, pick a breed, and wear one cosmetic per type. */
+export function InventoryPage({ profile, inventory, equipped, catalog, onChanged }: Props) {
+  const [busyKey, setBusyKey] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+  const [openingBox, setOpeningBox] = useState<{ box: CatalogItem; owned: number } | null>(null)
+
+  const find = (id: string) => catalog.items.find((i) => i.id === id)
+  const owned = inventory
+    .map((entry) => ({ entry, item: find(entry.item_id) }))
+    .filter((x): x is { entry: InventoryEntry; item: CatalogItem } => !!x.item)
+  const look = buildLook(equipped, catalog.items)
+
+  async function act(key: string, fn: () => Promise<unknown>) {
+    setBusyKey(key)
+    setError(null)
+    try {
+      await fn()
+      await onChanged()
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Something went wrong.')
+    } finally {
+      setBusyKey(null)
+    }
+  }
+
+  const boxes = owned.filter((x) => x.item.category === 'box')
+  const breeds = owned.filter((x) => x.item.category === 'breed')
+
+  return (
+    <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+      {/* Outfit preview */}
+      <section className="pixel-box flex flex-col gap-3 p-4 lg:sticky lg:top-4" aria-label="Current outfit">
+        <h2 className="font-pixel text-xs">YOUR CAT</h2>
+        <div className="cat-stage pixel-inset flex justify-center py-4">
+          <CatAvatar
+            body={breedSprite(profile?.equipped_breed, catalog.items)}
+            equipped={look.cosmetics}
+            effects={look.effects}
+            scale={3}
+          />
+        </div>
+        <ul className="flex flex-col gap-1 text-[10px]">
+          {COSMETIC_SLOTS.map(({ slot, label }) => {
+            const e = equipped.find((x) => x.slot === slot)
+            const item = e && find(e.item_id)
+            return (
+              <li key={slot} className="flex justify-between gap-2">
+                <span className="text-muted">{label}</span>
+                <span className="truncate text-right font-bold">
+                  {item ? `${e.effect ? '★ ' : ''}${item.name.toUpperCase()}` : '-'}
+                </span>
+              </li>
+            )
+          })}
+        </ul>
+      </section>
+
+      <section className="pixel-box flex flex-col gap-5 p-4" aria-labelledby="inv-title">
+        <h2 id="inv-title" className="font-pixel border-line border-b-3 pb-3 text-sm">
+          INVENTORY
+        </h2>
+
+        {error && (
+          <p className="text-danger pixel-inset p-2 text-center text-xs" role="alert">
+            {error}
+          </p>
+        )}
+
+        {/* Boxes */}
+        {boxes.length > 0 && (
+          <Group label="GACHA BOXES">
+            {boxes.map(({ entry, item }) => (
+              <Card key={item.id} color="var(--line)">
+                <img src={spriteUrl(item.sprite)} alt="" className="pixelated mx-auto size-24" />
+                <Name name={item.name} quantity={entry.quantity} />
+                <CardBtn accent onClick={() => setOpeningBox({ box: item, owned: entry.quantity })}>
+                  OPEN
+                </CardBtn>
+              </Card>
+            ))}
+          </Group>
+        )}
+
+        {/* Breeds: base cat is always owned */}
+        <Group label="CAT BREEDS">
+          <Card color="var(--line)">
+            <div className="cat-stage pixel-inset flex justify-center py-1">
+              <CatAvatar body={BASE_CAT.sprite} scale={1.5} />
+            </div>
+            <Name name={BASE_CAT.name} />
+            <EquipBtn
+              equipped={profile?.equipped_breed === null}
+              busy={busyKey === 'breed:base'}
+              disabled={busyKey !== null}
+              onEquip={() => act('breed:base', () => api.equipBreed(null))}
+            />
+          </Card>
+          {breeds.map(({ item }) => (
+            <Card key={item.id} color="var(--line)">
+              <div className="cat-stage pixel-inset flex justify-center py-1">
+                <CatAvatar body={item.sprite} scale={1.5} />
+              </div>
+              <Name name={item.name} />
+              <EquipBtn
+                equipped={profile?.equipped_breed === item.id}
+                busy={busyKey === `breed:${item.id}`}
+                disabled={busyKey !== null}
+                onEquip={() => act(`breed:${item.id}`, () => api.equipBreed(item.id))}
+              />
+            </Card>
+          ))}
+        </Group>
+
+        {/* Cosmetics, one group per type */}
+        {COSMETIC_SLOTS.map(({ slot, label }) => {
+          const items = owned.filter((x) => x.item.category === slot)
+          const worn = equipped.find((e) => e.slot === slot)
+          return (
+            <Group key={slot} label={label}>
+              {items.length === 0 && <p className="text-muted col-span-full text-[10px]">NONE YET - OPEN A GACHA BOX!</p>}
+              {items.map(({ entry, item }) => {
+                const key = `${item.id}:${entry.effect}`
+                const isWorn = worn?.item_id === item.id && worn.effect === entry.effect
+                return (
+                  <Card key={key} color={borderColor(item.rarity, entry.effect)}>
+                    <div className="bg-inset mx-auto rounded-[3px]">
+                      <ItemIcon item={item} effect={entry.effect || null} size={96} />
+                    </div>
+                    <Name name={item.name} quantity={entry.quantity} />
+                    <div className="text-center text-[9px] font-bold">
+                      {entry.effect ? (
+                        <span style={{ color: RARITY_COLORS.unusual }}>★ {EFFECT_LABELS[entry.effect]}</span>
+                      ) : (
+                        item.rarity && <span style={{ color: RARITY_COLORS[item.rarity] }}>{RARITY_LABELS[item.rarity]}</span>
+                      )}
+                    </div>
+                    <EquipBtn
+                      equipped={isWorn}
+                      busy={busyKey === key}
+                      disabled={busyKey !== null}
+                      allowUnequip
+                      onEquip={() => act(key, () => api.equipCosmetic(slot as CosmeticSlot, item.id, entry.effect))}
+                      onUnequip={() => act(key, () => api.equipCosmetic(slot as CosmeticSlot, null))}
+                    />
+                  </Card>
+                )
+              })}
+            </Group>
+          )
+        })}
+      </section>
+
+      {openingBox && (
+        <CaseOpening
+          box={openingBox.box}
+          owned={openingBox.owned}
+          catalog={catalog}
+          onChanged={onChanged}
+          onClose={() => setOpeningBox(null)}
+        />
+      )}
+    </div>
+  )
+}
+
+function Group({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div>
+      <h3 className="font-pixel mb-3 text-xs">{label}</h3>
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{children}</div>
+    </div>
+  )
+}
+
+function Card({ color, children }: { color: string; children: ReactNode }) {
+  return (
+    <div
+      className="bg-panel-alt flex flex-col gap-2 rounded-[3px] border-3 border-b-[6px] p-2 shadow-[3px_3px_0_var(--line)]"
+      style={{ borderColor: color }}
+    >
+      {children}
+    </div>
+  )
+}
+
+function Name({ name, quantity }: { name: string; quantity?: number }) {
+  return (
+    <div className="flex items-center justify-center gap-1.5 text-center text-[10px] font-bold">
+      <span className="truncate">{name.toUpperCase()}</span>
+      {quantity !== undefined && quantity > 1 && (
+        <span className="bg-screen text-screen-text shrink-0 rounded-[2px] px-1">x{quantity}</span>
+      )}
+    </div>
+  )
+}
+
+function CardBtn({
+  children,
+  onClick,
+  disabled,
+  accent = false,
+}: {
+  children: ReactNode
+  onClick?: () => void
+  disabled?: boolean
+  accent?: boolean
+}) {
+  return (
+    <button
+      onClick={onClick}
+      disabled={disabled}
+      className={`pixel-btn mt-auto w-full py-1.5 text-[10px] ${accent ? 'pixel-btn-accent' : ''}`}
+    >
+      {children}
+    </button>
+  )
+}
+
+function EquipBtn({
+  equipped,
+  busy,
+  disabled,
+  allowUnequip = false,
+  onEquip,
+  onUnequip,
+}: {
+  equipped: boolean
+  busy: boolean
+  disabled: boolean
+  allowUnequip?: boolean
+  onEquip: () => void
+  onUnequip?: () => void
+}) {
+  if (equipped) {
+    return allowUnequip ? (
+      <CardBtn onClick={onUnequip} disabled={disabled}>
+        {busy ? '...' : 'UNEQUIP'}
+      </CardBtn>
+    ) : (
+      <CardBtn disabled>EQUIPPED</CardBtn>
+    )
+  }
+  return (
+    <CardBtn onClick={onEquip} disabled={disabled} accent>
+      {busy ? '...' : 'EQUIP'}
+    </CardBtn>
+  )
+}

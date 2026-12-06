@@ -52,7 +52,7 @@ export function LoginPage({ theme, onToggleTheme }: Props) {
       <form onSubmit={onSubmit} className="pixel-box w-full max-w-sm p-5 sm:p-6">
         <div className="mb-4 text-center">
           <span className="bg-accent text-on-accent border-line font-pixel inline-block border-2 px-2 py-1 text-[9px]">
-            PIXEL STUDY RPG
+            FOCUS WITH CATS
           </span>
           <h1 className="font-pixel mt-3 text-xl sm:text-2xl">MEOWDORO</h1>
         </div>

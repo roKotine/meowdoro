@@ -1,39 +1,50 @@
 import { useState, type ReactNode } from 'react'
-import { CatAvatar } from '../../components/CatAvatar'
+import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
 import { CoinIcon } from '../../components/CoinIcon'
+import { EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
 import { api, type CatalogItem, type InventoryEntry, type Profile } from '../../lib/api'
-import { BASE_CAT, SHOP_CATEGORIES } from './breeds'
+import { SHOP_CATEGORIES } from './breeds'
+import type { Catalog } from './useCatalog'
+
+const MAX_PER_PURCHASE = 10
 
 interface Props {
   profile: Profile | null
   inventory: InventoryEntry[]
-  catalog: CatalogItem[]
-  catalogError: string | null
-  /** Reload coins / inventory / equipped breed after a change. */
+  catalog: Catalog
+  /** Reload coins / inventory after a purchase. */
   onChanged: () => Promise<void>
+  onGoToInventory: () => void
 }
 
 /**
- * The shop. Items are grouped by category; a category only appears once it
- * has something for sale (right now: cat breeds). Every purchase is checked
- * and charged by the server (buy_shop_item), never by the browser.
+ * The shop, grouped by category. Every purchase is checked and charged by
+ * the server (buy_shop_item), never by the browser.
  */
-export function ShopPage({ profile, inventory, catalog, catalogError, onChanged }: Props) {
+export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInventory }: Props) {
   const [busyId, setBusyId] = useState<string | null>(null)
   const [confirmId, setConfirmId] = useState<string | null>(null)
-  const [message, setMessage] = useState<{ text: string; error: boolean } | null>(null)
+  const [message, setMessage] = useState<{ text: string; error: boolean; toInventory?: boolean } | null>(null)
+  const [quantities, setQuantities] = useState<Record<string, number>>({})
+  const [oddsOpen, setOddsOpen] = useState<string | null>(null)
 
   const coins = profile?.coins ?? 0
   const owned = new Set(inventory.map((e) => e.item_id))
-  const forSale = catalog.filter((i) => i.shop_price !== null)
+  const forSale = catalog.items.filter((i) => i.shop_price !== null)
+  const qty = (id: string) => quantities[id] ?? 1
 
-  async function act(id: string, fn: () => Promise<string>) {
-    setBusyId(id)
+  async function buy(item: CatalogItem, quantity: number) {
+    setBusyId(item.id)
     setMessage(null)
     try {
-      const text = await fn()
+      await api.buyShopItem(item.id, quantity)
       await onChanged()
-      setMessage({ text, error: false })
+      setMessage(
+        item.category === 'box'
+          ? { text: `BOUGHT ${quantity}x ${item.name.toUpperCase()}!`, error: false, toInventory: true }
+          : { text: `${item.name.toUpperCase()} ADOPTED!`, error: false, toInventory: true },
+      )
+      setQuantities((q) => ({ ...q, [item.id]: 1 }))
     } catch (e) {
       setMessage({ text: e instanceof Error ? e.message : 'Something went wrong.', error: true })
     } finally {
@@ -42,27 +53,12 @@ export function ShopPage({ profile, inventory, catalog, catalogError, onChanged 
     }
   }
 
-  const buy = (item: CatalogItem) =>
-    act(item.id, async () => {
-      await api.buyShopItem(item.id)
-      return `${item.name.toUpperCase()} ADOPTED! PRESS EQUIP TO WEAR IT.`
-    })
-
-  const equip = (id: string | null, name: string) =>
-    act(id ?? 'base', async () => {
-      await api.equipBreed(id)
-      return `NOW WEARING ${name.toUpperCase()}.`
-    })
-
   return (
     <section className="pixel-box flex flex-col gap-5 p-4" aria-labelledby="shop-title">
       <div className="border-line flex flex-wrap items-center justify-between gap-3 border-b-3 pb-3">
-        <div>
-          <h2 id="shop-title" className="font-pixel text-sm">
-            SHOP
-          </h2>
-          <p className="text-muted mt-2 text-[11px]">CAT BREEDS ARE PERMANENT ONCE ADOPTED.</p>
-        </div>
+        <h2 id="shop-title" className="font-pixel text-sm">
+          SHOP
+        </h2>
         <div className="pixel-inset flex items-center gap-2 px-3 py-2 text-xs font-bold">
           <CoinIcon />
           {profile ? coins.toLocaleString() : '...'} MEOWCOINS
@@ -70,121 +66,182 @@ export function ShopPage({ profile, inventory, catalog, catalogError, onChanged 
       </div>
 
       {message && (
-        <p className={`pixel-inset p-2 text-center text-xs ${message.error ? 'text-danger' : ''}`} role="status">
+        <div
+          className={`pixel-inset flex flex-wrap items-center justify-center gap-3 p-2 text-center text-xs ${message.error ? 'text-danger' : ''}`}
+          role="status"
+        >
           {message.text}
-        </p>
+          {message.toInventory && (
+            <button onClick={onGoToInventory} className="pixel-btn pixel-btn-accent px-3 py-1 text-[10px]">
+              GO TO INVENTORY
+            </button>
+          )}
+        </div>
       )}
 
-      {catalogError && (
+      {catalog.error && (
         <p className="text-danger text-xs" role="alert">
-          {catalogError}
+          {catalog.error}
         </p>
       )}
 
       {SHOP_CATEGORIES.map(({ category, label }) => {
         const items = forSale.filter((i) => i.category === category)
         if (items.length === 0) return null
-        const isBreeds = category === 'breed'
 
         return (
           <div key={category}>
-            <h3 className="font-pixel mb-3 text-xs">{label}</h3>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
-              {/* Everyone owns the base cat, so they can always switch back. */}
-              {isBreeds && (
-                <ShopCard name={BASE_CAT.name} sprite={BASE_CAT.sprite} priceLabel="DEFAULT">
-                  {profile?.equipped_breed === null ? (
-                    <CardButton disabled>EQUIPPED</CardButton>
-                  ) : (
-                    <CardButton onClick={() => equip(null, BASE_CAT.name)} disabled={busyId !== null}>
-                      EQUIP
-                    </CardButton>
-                  )}
-                </ShopCard>
-              )}
-
+            <h3 className="font-pixel mb-1 text-xs">{label}</h3>
+            <p className="text-muted mb-3 text-[10px]">
+              {category === 'box'
+                ? 'BOXES GO TO YOUR INVENTORY - OPEN THEM THERE.'
+                : 'CAT BREEDS ARE PERMANENT. EQUIP THEM IN YOUR INVENTORY.'}
+            </p>
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
               {items.map((item) => {
                 const price = item.shop_price ?? 0
-                const isOwned = owned.has(item.id)
-                const isEquipped = profile?.equipped_breed === item.id
+                const isBox = item.category === 'box'
+                const ownedBreed = item.category === 'breed' && owned.has(item.id)
+                const n = isBox ? qty(item.id) : 1
+                const total = price * n
+                const canAfford = !!profile && coins >= total
                 const busy = busyId === item.id
 
                 return (
-                  <ShopCard
+                  <div
                     key={item.id}
-                    name={item.name}
-                    sprite={item.sprite}
-                    priceLabel={isOwned && isBreeds ? 'OWNED' : price.toLocaleString()}
-                    showCoin={!(isOwned && isBreeds)}
+                    className="bg-panel-alt border-line flex flex-col gap-2 rounded-[3px] border-3 p-2 shadow-[3px_3px_0_var(--line)]"
                   >
-                    {isOwned && isBreeds ? (
-                      isEquipped ? (
-                        <CardButton disabled>EQUIPPED</CardButton>
+                    <div className="cat-stage pixel-inset flex justify-center py-2">
+                      {isBox ? (
+                        <img src={spriteUrl(item.sprite)} alt="" className="pixelated size-32" />
                       ) : (
-                        <CardButton onClick={() => equip(item.id, item.name)} disabled={busyId !== null}>
-                          {busy ? '...' : 'EQUIP'}
-                        </CardButton>
-                      )
+                        <CatAvatar body={item.sprite} scale={2} />
+                      )}
+                    </div>
+                    <div className="truncate text-center text-xs font-bold">{item.name.toUpperCase()}</div>
+                    <div className="flex items-center justify-center gap-1.5 text-[11px]">
+                      {ownedBreed ? (
+                        'OWNED'
+                      ) : (
+                        <>
+                          <CoinIcon /> {price.toLocaleString()}
+                          {isBox && ' EACH'}
+                        </>
+                      )}
+                    </div>
+
+                    {isBox && (
+                      <div className="flex items-stretch gap-1.5">
+                        <button
+                          className="pixel-btn px-2 text-xs"
+                          onClick={() => setQuantities((q) => ({ ...q, [item.id]: Math.max(1, n - 1) }))}
+                          disabled={n <= 1 || busy}
+                          aria-label="One fewer"
+                        >
+                          −
+                        </button>
+                        <div className="pixel-inset flex flex-1 items-center justify-center text-xs font-bold" aria-live="polite">
+                          {n}
+                        </div>
+                        <button
+                          className="pixel-btn px-2 text-xs"
+                          onClick={() => setQuantities((q) => ({ ...q, [item.id]: Math.min(MAX_PER_PURCHASE, n + 1) }))}
+                          disabled={n >= MAX_PER_PURCHASE || busy}
+                          aria-label="One more"
+                        >
+                          +
+                        </button>
+                      </div>
+                    )}
+
+                    {ownedBreed ? (
+                      <ShopBtn disabled>OWNED</ShopBtn>
                     ) : confirmId === item.id ? (
                       <div className="grid grid-cols-2 gap-1.5">
-                        <CardButton onClick={() => buy(item)} disabled={busyId !== null} accent>
+                        <ShopBtn onClick={() => void buy(item, n)} disabled={busyId !== null} accent>
                           {busy ? '...' : 'YES'}
-                        </CardButton>
-                        <CardButton onClick={() => setConfirmId(null)} disabled={busy}>
+                        </ShopBtn>
+                        <ShopBtn onClick={() => setConfirmId(null)} disabled={busy}>
                           NO
-                        </CardButton>
+                        </ShopBtn>
                       </div>
                     ) : (
-                      <CardButton
-                        onClick={() => setConfirmId(item.id)}
-                        disabled={busyId !== null || !profile || coins < price}
-                        accent
-                      >
-                        {profile && coins < price ? 'NOT ENOUGH' : 'BUY'}
-                      </CardButton>
+                      <ShopBtn onClick={() => setConfirmId(item.id)} disabled={busyId !== null || !canAfford} accent>
+                        {profile && !canAfford ? 'NOT ENOUGH' : isBox ? `BUY ${n} · ${total}` : 'BUY'}
+                      </ShopBtn>
                     )}
-                  </ShopCard>
+                    {confirmId === item.id && (
+                      <p className="text-muted text-center text-[9px]">
+                        SPEND {total} MEOWCOINS?
+                      </p>
+                    )}
+
+                    {isBox && (
+                      <button
+                        className="text-muted text-[10px] underline"
+                        onClick={() => setOddsOpen(oddsOpen === item.id ? null : item.id)}
+                        aria-expanded={oddsOpen === item.id}
+                      >
+                        {oddsOpen === item.id ? 'HIDE ODDS' : 'ODDS & CONTENTS'}
+                      </button>
+                    )}
+                  </div>
                 )
               })}
             </div>
+
+            {/* Odds disclosure for the opened box */}
+            {items.map((item) =>
+              oddsOpen === item.id ? <BoxOdds key={item.id} box={item} catalog={catalog} /> : null,
+            )}
           </div>
         )
       })}
 
-      {!catalogError && forSale.length === 0 && <p className="text-muted text-xs">LOADING SHOP...</p>}
+      {!catalog.error && forSale.length === 0 && <p className="text-muted text-xs">LOADING SHOP...</p>}
     </section>
   )
 }
 
-function ShopCard({
-  name,
-  sprite,
-  priceLabel,
-  showCoin = false,
-  children,
-}: {
-  name: string
-  sprite: string
-  priceLabel: string
-  showCoin?: boolean
-  children: ReactNode
-}) {
+/** Clear probability disclosure: chance per rarity + what's inside. */
+function BoxOdds({ box, catalog }: { box: CatalogItem; catalog: Catalog }) {
+  const { gacha, items } = catalog
+  const info = gacha.boxes.find((b) => b.item_id === box.id)
+  const contents = items.filter((i) => gacha.drops.some((d) => d.box_id === box.id && d.item_id === i.id))
+
   return (
-    <div className="bg-panel-alt border-line flex flex-col gap-2 rounded-[3px] border-3 p-2 shadow-[3px_3px_0_var(--line)]">
-      <div className="cat-stage pixel-inset flex justify-center py-2">
-        <CatAvatar body={sprite} scale={2} />
+    <div className="pixel-inset mt-3 flex flex-col gap-3 p-3 text-[10px]">
+      <div className="font-pixel text-[10px]">{box.name.toUpperCase()} - ODDS</div>
+      {gacha.rarities.map((r) => {
+        const odd = gacha.odds.find((o) => o.box_id === box.id && o.rarity === r.id)
+        const inRarity = contents.filter((i) => i.rarity === r.id)
+        if (!odd || inRarity.length === 0) return null
+        return (
+          <div key={r.id}>
+            <div className="flex justify-between font-bold" style={{ color: RARITY_COLORS[r.id] }}>
+              <span>{RARITY_LABELS[r.id]}</span>
+              <span>{odd.chance}%</span>
+            </div>
+            <div className="text-muted mt-0.5">{inRarity.map((i) => i.name.toUpperCase()).join(' · ')}</div>
+          </div>
+        )
+      })}
+      {info && (
+        <div style={{ color: RARITY_COLORS.unusual }} className="font-bold">
+          ★ ANY ITEM: {+(info.unusual_chance * 100).toFixed(3)}% CHANCE TO BE UNUSUAL (
+          {Object.values(EFFECT_LABELS).join(' OR ')})
+        </div>
+      )}
+      <div className="text-muted">
+        DUPLICATES BECOME MEOWCOINS:{' '}
+        {gacha.rarities.map((r) => `${RARITY_LABELS[r.id]} ${r.duplicate_coins}`).join(' · ')}. UNUSUALS ALWAYS STACK.
       </div>
-      <div className="truncate text-center text-xs font-bold">{name.toUpperCase()}</div>
-      <div className="flex items-center justify-center gap-1.5 text-[11px]">
-        {showCoin && <CoinIcon />}
-        {priceLabel}
-      </div>
-      {children}
     </div>
   )
 }
 
-function CardButton({
+function ShopBtn({
   children,
   onClick,
   disabled,

@@ -1,21 +1,29 @@
 import { useEffect, useState } from 'react'
-import { api, type CatalogItem } from '../../lib/api'
+import { api, type CatalogItem, type GachaData } from '../../lib/api'
 
-/** The item catalog (prices, names, sprites). Loaded once per page visit. */
+const EMPTY_GACHA: GachaData = { boxes: [], odds: [], drops: [], rarities: [] }
+
+/** Item catalog + gacha box info (odds, contents). Loaded once per visit. */
 export function useCatalog() {
   const [items, setItems] = useState<CatalogItem[]>([])
+  const [gacha, setGacha] = useState<GachaData>(EMPTY_GACHA)
   const [error, setError] = useState<string | null>(null)
 
   useEffect(() => {
     let cancelled = false
-    api
-      .getCatalog()
-      .then((data) => !cancelled && setItems(data))
+    Promise.all([api.getCatalog(), api.getGachaData()])
+      .then(([catalog, g]) => {
+        if (cancelled) return
+        setItems(catalog)
+        setGacha(g)
+      })
       .catch((e) => !cancelled && setError(e instanceof Error ? e.message : 'Could not load the shop.'))
     return () => {
       cancelled = true
     }
   }, [])
 
-  return { items, error }
+  return { items, gacha, error }
 }
+
+export type Catalog = ReturnType<typeof useCatalog>
