@@ -206,7 +206,6 @@ body {
   100% { transform: scale(1); opacity: 1; }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .fx-flame, .fx-orbit, .box-shake, .reveal-pop, .animate-bob { animation: none; }
-  .fx-flame { opacity: 0.8; }
-}
+/* Note: these game animations deliberately ignore the OS "reduce motion"
+   setting - Windows turns it on whenever "Animation effects" is off, which
+   froze the cat and the Unusual effects for many players. */

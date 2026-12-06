@@ -4,6 +4,7 @@ import { CoinIcon } from '../../components/CoinIcon'
 import { ItemIcon } from '../../components/ItemIcon'
 import { borderColor, buildReel, EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS, type ReelCard } from '../../core/cosmetics'
 import { api, type CatalogItem, type OpenResult } from '../../lib/api'
+import { playSound } from '../../lib/sound'
 import type { Catalog } from '../shop/useCatalog'
 
 const CARD_W = 112
@@ -12,7 +13,7 @@ const STEP = CARD_W + GAP
 const REEL_LENGTH = 60
 const WIN_INDEX = 50
 
-const prefersReducedMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+const SPIN_MS = 5500
 
 interface Props {
   box: CatalogItem
@@ -44,6 +45,7 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
   const targetRef = useRef(0)
   const startedRef = useRef(false)
   const doneButtonRef = useRef<HTMLButtonElement>(null)
+  const stripRef = useRef<HTMLDivElement>(null)
 
   const boxInfo = catalog.gacha.boxes.find((b) => b.item_id === box.id)
   const pool = catalog.items.filter((i) =>
@@ -55,6 +57,7 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
   const reveal = useCallback(() => {
     window.clearTimeout(timerRef.current)
     setPhase('revealed')
+    playSound('box-open')
     void onChanged() // update coins + inventory only once the reel has stopped
   }, [onChanged])
 
@@ -75,7 +78,7 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
       const viewport = viewportRef.current?.clientWidth ?? 600
       const jitter = (Math.random() - 0.5) * CARD_W * 0.7
       targetRef.current = WIN_INDEX * STEP + CARD_W / 2 - viewport / 2 + jitter
-      const ms = prefersReducedMotion() ? 1200 : 5500
+      const ms = SPIN_MS
       setDuration(ms)
       setPhase('spinning')
       // Two frames: first paint the reel at 0, then start the slide.
@@ -102,6 +105,26 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
   }, [open])
 
   useEffect(() => () => window.clearTimeout(timerRef.current), [])
+
+  // Tick each time a new card crosses the centre marker while spinning.
+  useEffect(() => {
+    if (phase !== 'spinning') return
+    let frame = 0
+    let lastCard = -1
+    const loop = () => {
+      const strip = stripRef.current
+      const viewport = viewportRef.current
+      if (strip && viewport) {
+        const x = new DOMMatrixReadOnly(getComputedStyle(strip).transform).m41
+        const card = Math.floor((-x + viewport.clientWidth / 2) / STEP)
+        if (lastCard !== -1 && card !== lastCard) playSound('reel-tick')
+        lastCard = card
+      }
+      frame = requestAnimationFrame(loop)
+    }
+    frame = requestAnimationFrame(loop)
+    return () => cancelAnimationFrame(frame)
+  }, [phase])
 
   // Stop the page behind the dialog from scrolling.
   useEffect(() => {
@@ -156,6 +179,7 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
         {/* The reel */}
         <div ref={viewportRef} className="bg-screen border-line relative overflow-hidden rounded-[3px] border-3 py-3">
           <div
+            ref={stripRef}
             className="flex"
             style={{
               gap: GAP,

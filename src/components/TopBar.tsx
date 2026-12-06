@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import type { Theme } from '../features/theme/useTheme'
+import { SoundToggle } from './SoundToggle'
 import { ThemeToggle } from './ThemeToggle'
 
 export type Tab = 'home' | 'shop' | 'inventory'
@@ -37,6 +38,7 @@ export function TopBar({ tab, onNavigate, theme, onToggleTheme, onLogout }: Prop
       <span className="font-pixel mx-auto hidden text-xs tracking-wider md:block">MEOWDORO</span>
 
       <div className="ml-auto flex items-center gap-1.5 md:ml-0">
+        <SoundToggle />
         <ThemeToggle theme={theme} onToggle={onToggleTheme} />
         <button onClick={onLogout} className="pixel-btn px-3 py-1.5 text-xs">
           LOG OUT

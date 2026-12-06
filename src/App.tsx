@@ -1,10 +1,12 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { CatCard } from './components/CatCard'
 import { TimerCard } from './components/TimerCard'
 import { TopBar, type Tab } from './components/TopBar'
 import { LoginPage } from './features/auth/LoginPage'
 import { logout, useAuth } from './features/auth/useAuth'
 import { buildLook } from './core/cosmetics'
+import { levelFromTotalXp } from './core/progression'
+import { playSound } from './lib/sound'
 import { InventoryPage } from './features/inventory/InventoryPage'
 import { usePlayer } from './features/player/usePlayer'
 import { breedSprite } from './features/shop/breeds'
@@ -47,6 +49,15 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const studying = pomo.timer.mode === 'focus' && pomo.timer.status === 'running'
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const look = buildLook(equipped, catalog.items)
+
+  // Level-up sound: only when the level rises while you're here, not on load.
+  const level = profile ? levelFromTotalXp(profile.total_xp).level : null
+  const lastLevel = useRef<number | null>(null)
+  useEffect(() => {
+    if (level === null) return
+    if (lastLevel.current !== null && level > lastLevel.current) playSound('level-up')
+    lastLevel.current = level
+  }, [level])
 
   function navigate(next: Tab) {
     setTab(next)
