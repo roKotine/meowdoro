@@ -9,6 +9,8 @@ import { levelFromTotalXp } from './core/progression'
 import { equippedSkins } from './core/skins'
 import { playSound } from './lib/sound'
 import { InventoryPage } from './features/inventory/InventoryPage'
+import { MusicPanel } from './features/music/MusicPanel'
+import { music } from './features/music/musicPlayer'
 import { usePlayer } from './features/player/usePlayer'
 import { breedSprite } from './features/shop/breeds'
 import { ShopPage } from './features/shop/ShopPage'
@@ -70,7 +72,10 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
 
   return (
     <div className="safe-area mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-3 sm:px-4">
-      <TopBar tab={tab} onNavigate={navigate} theme={theme} onToggleTheme={onToggleTheme} onLogout={() => void logout()} />
+      <TopBar tab={tab} onNavigate={navigate} theme={theme} onToggleTheme={onToggleTheme} onLogout={() => {
+          music.stopAll()
+          void logout()
+        }} />
 
       {tab === 'shop' && (
         <main>
@@ -101,14 +106,18 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
            The right column (chat, fishtank) and the study group panel are
            added in their own milestones. */
         <main className="grid items-start gap-4 lg:grid-cols-2">
-          <CatCard
-            profile={profile}
-            catSprite={breedSprite(profile?.equipped_breed, catalog.items)}
-            look={look}
-            error={error}
-            studying={studying}
-            xpBarSkin={skins.xpBar}
-          />
+          {/* Left column: cat, then music under it */}
+          <div className="flex flex-col gap-4">
+            <CatCard
+              profile={profile}
+              catSprite={breedSprite(profile?.equipped_breed, catalog.items)}
+              look={look}
+              error={error}
+              studying={studying}
+              xpBarSkin={skins.xpBar}
+            />
+            <MusicPanel />
+          </div>
           <TimerCard pomo={pomo} clockSkin={skins.clock} />
         </main>
       )}

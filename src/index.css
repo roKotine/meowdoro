@@ -209,3 +209,43 @@ body {
 /* Note: these game animations deliberately ignore the OS "reduce motion"
    setting - Windows turns it on whenever "Animation effects" is off, which
    froze the cat and the Unusual effects for many players. */
+
+/* =============================================================================
+   MUSIC PLAYER
+   ============================================================================= */
+/* The disc spins while music plays and stops where it is when paused. */
+.disc-spin { animation: disc-spin 4s linear infinite; }
+@keyframes disc-spin { to { transform: rotate(360deg); } }
+
+/* Slider: a thin pixel line that fills with the accent, and the knob sprite. */
+.pixel-range {
+  --range-empty: color-mix(in srgb, var(--ink) 35%, transparent);
+  appearance: none;
+  height: 16px;
+  background: transparent;
+  cursor: pointer;
+}
+.pixel-range:disabled { cursor: default; opacity: 0.5; }
+.pixel-range::-webkit-slider-runnable-track {
+  height: 4px;
+  background: linear-gradient(to right, var(--accent) var(--fill), var(--range-empty) var(--fill));
+}
+.pixel-range::-webkit-slider-thumb {
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  background: var(--knob) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.pixel-range::-moz-range-track { height: 4px; background: var(--range-empty); }
+.pixel-range::-moz-range-progress { height: 4px; background: var(--accent); }
+.pixel-range::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border: 0;
+  border-radius: 0;
+  background: var(--knob) center / contain no-repeat;
+  image-rendering: pixelated;
+}
+.pixel-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
