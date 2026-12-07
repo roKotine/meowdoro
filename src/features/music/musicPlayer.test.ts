@@ -5,6 +5,7 @@ describe('music', () => {
   it('turns file names into titles', () => {
     expect(titleFromFile('../../assets/music/late_night-study.mp3')).toBe('Late Night Study')
     expect(titleFromFile('Rainy Window.mp3')).toBe('Rainy Window')
+    expect(titleFromFile('massobeats - honey jam.mp3')).toBe('Massobeats - Honey Jam')
   })
 
   it('shuffles every song exactly once', () => {

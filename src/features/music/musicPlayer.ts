@@ -36,12 +36,15 @@ const atmosphereFiles = import.meta.glob('../../assets/atmosphere/*.{mp3,ogg,m4a
   import: 'default',
 }) as Record<string, string>
 
-/** "late_night-study.mp3" -> "Late Night Study" */
+/**
+ * "late_night-study.mp3" -> "Late Night Study"
+ * "Artist - Song.mp3"    -> "Artist - Song" (a spaced dash is kept)
+ */
 export function titleFromFile(path: string): string {
   const base = path.split('/').pop() ?? path
   return base
     .replace(/\.[^.]+$/, '')
-    .replace(/[_-]+/g, ' ')
+    .replace(/_+|(?<=\S)-(?=\S)/g, ' ')
     .replace(/\s+/g, ' ')
     .trim()
     .replace(/\b\w/g, (c) => c.toUpperCase())
