@@ -209,8 +209,19 @@ body {
   100% { transform: translateY(calc(var(--fx-size) * -0.3)) scale(0.4); opacity: 0; }
 }
 
-.fx-orbit { animation: fx-spin 2.4s linear infinite; }
-@keyframes fx-spin { to { transform: rotate(360deg); } }
+/* Shadow Ball: each orb travels an oval around the head. Two wrappers swing
+   it left-right and up-down a quarter turn apart (ease-in-out ~ a sine wave),
+   so the path is an ellipse while the orb itself stays round. */
+.fx-orb-x { animation: fx-orb-x 1.2s ease-in-out infinite alternate; }
+.fx-orb-y { animation: fx-orb-y 1.2s ease-in-out infinite alternate; }
+@keyframes fx-orb-x {
+  from { transform: translateX(calc(var(--fx-size) * -0.42)); }
+  to { transform: translateX(calc(var(--fx-size) * 0.42)); }
+}
+@keyframes fx-orb-y {
+  from { transform: translateY(calc(var(--fx-size) * -0.1)); }
+  to { transform: translateY(calc(var(--fx-size) * 0.1)); }
+}
 
 .fx-orb {
   width: calc(var(--fx-size) * 0.11);

@@ -51,6 +51,7 @@ export function ItemIcon({
 
   return (
     <div className="relative shrink-0" style={{ width: size, height: size }}>
+      {effect && <UnusualEffectLayer effect={effect} size={size} part="back" />}
       {isCosmetic && !isWings && ghost}
       <img
         src={spriteUrl(item.sprite)}
@@ -60,7 +61,7 @@ export function ItemIcon({
         style={itemStyle}
       />
       {isWings && ghost}
-      {effect && <UnusualEffectLayer effect={effect} size={size} />}
+      {effect && <UnusualEffectLayer effect={effect} size={size} part="front" />}
     </div>
   )
 }

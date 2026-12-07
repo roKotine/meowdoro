@@ -7,7 +7,8 @@ import { UnusualEffectLayer } from './UnusualEffectLayer'
  *
  * Every layer is a 64x64 PNG with the item drawn exactly where it sits on
  * the cat; cosmetic layers are lifted by COSMETIC_LIFT_PX to line up.
- * Order (back to front): wings, cat, body, neck, face, eyes, hat, effects.
+ * Order (back to front): effects (far side), wings, cat, body, neck, face,
+ * eyes, hat, effects (near side).
  */
 
 const SPRITE_SIZE = 64
@@ -29,6 +30,9 @@ export function CatAvatar({ body = 'cats/basemeow.png', equipped = {}, effects =
   const size = SPRITE_SIZE * scale
   return (
     <div className={`relative ${className}`} style={{ width: size, height: size }}>
+      {effects.map((fx) => (
+        <UnusualEffectLayer key={fx} effect={fx} size={size} part="back" />
+      ))}
       {LAYER_ORDER.map((layer) => {
         const src = layer === 'cat' ? body : equipped[layer]
         if (!src) return null
@@ -39,12 +43,12 @@ export function CatAvatar({ body = 'cats/basemeow.png', equipped = {}, effects =
             alt={layer === 'cat' ? 'Your cat' : ''}
             draggable={false}
             className="pixelated absolute inset-0 h-full w-full select-none"
-                style={layer === 'cat' ? undefined : { transform: COSMETIC_LIFT }}
+            style={layer === 'cat' ? undefined : { transform: COSMETIC_LIFT }}
           />
         )
       })}
       {effects.map((fx) => (
-        <UnusualEffectLayer key={fx} effect={fx} size={size} />
+        <UnusualEffectLayer key={fx} effect={fx} size={size} part="front" />
       ))}
     </div>
   )
