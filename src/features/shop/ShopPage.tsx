@@ -164,7 +164,7 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
                           disabled={n <= 1 || busy}
                           aria-label="One fewer"
                         >
-                          −
+                          -
                         </button>
                         <div className="pixel-inset flex flex-1 items-center justify-center text-xs font-bold" aria-live="polite">
                           {n}

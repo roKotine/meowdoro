@@ -1,6 +1,35 @@
 @import "tailwindcss";
 
 /* =============================================================================
+   FONTS
+   BoldPixels by YukiPixels (CC BY-SA 4.0) - headings, timer, title.
+   Chibi Mono by SpicyGame Studios (CC0) - everything else.
+   size-adjust scales each font to take about the same space as the old
+   fonts did, which keeps every layout the same. Neither font has a bold
+   version, so the browser's smudgy fake bold is switched off.
+   ============================================================================= */
+@font-face {
+  font-family: 'BoldPixels';
+  src: url('./assets/fonts/BoldPixels.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 175%;
+}
+@font-face {
+  font-family: 'ChibiMono';
+  src: url('./assets/fonts/ChibiMono.woff2') format('woff2');
+  font-display: swap;
+  size-adjust: 165%;
+}
+/* Chibi Mono has no star or long dashes: borrow them from BoldPixels. */
+@font-face {
+  font-family: 'ChibiMono';
+  src: url('./assets/fonts/BoldPixels.woff2') format('woff2');
+  font-display: swap;
+  unicode-range: U+2605, U+2212, U+2013;
+  size-adjust: 120%;
+}
+
+/* =============================================================================
    THEME PALETTES
    Every colour in the app comes from these variables, so night mode is just a
    different set of values. Use them in Tailwind as bg-panel, text-ink, etc.
@@ -67,8 +96,8 @@
 }
 
 @theme {
-  --font-pixel: 'Press Start 2P', monospace;  /* headings, timer digits */
-  --font-body: 'Silkscreen', monospace;       /* everything else */
+  --font-pixel: 'BoldPixels', monospace; /* headings, timer digits, title */
+  --font-body: 'ChibiMono', monospace;   /* everything else */
 
   --animate-bob: bob 1.2s steps(2, jump-none) infinite;
   @keyframes bob {
@@ -152,6 +181,7 @@ body {
   margin: 0;
   color: var(--ink);
   font-family: var(--font-body);
+  font-synthesis: none;
   -webkit-font-smoothing: none;
 }
 

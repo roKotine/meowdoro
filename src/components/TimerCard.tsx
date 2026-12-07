@@ -65,7 +65,7 @@ export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: Cloc
                 className="pixel-btn px-3 py-1.5 text-xs"
                 aria-label={`Remove ${FOCUS_STEP_MINUTES} minutes`}
               >
-                −{FOCUS_STEP_MINUTES}
+                -{FOCUS_STEP_MINUTES}
               </button>
               <div className="pixel-inset flex flex-1 items-center justify-center text-xs font-bold">
                 {focusMinutes} MIN

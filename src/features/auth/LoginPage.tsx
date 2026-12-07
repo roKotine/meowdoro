@@ -135,6 +135,10 @@ export function LoginPage({ theme, onToggleTheme }: Props) {
           {busy ? 'PLEASE WAIT...' : mode === 'login' ? 'LOGIN' : 'CREATE ACCOUNT'}
         </button>
       </form>
+
+      <p className="text-muted mt-4 text-center text-[10px]">
+        FONTS: BOLDPIXELS BY YUKIPIXELS (CC BY-SA 4.0) · CHIBI MONO BY SPICYGAME STUDIOS (CC0)
+      </p>
     </div>
   )
 }

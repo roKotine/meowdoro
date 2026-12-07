@@ -55,3 +55,9 @@ only by server functions (`start_focus`, `pause_focus`, `resume_focus`,
 `end_focus`), which calculate rewards from the server clock. Shop prices
 live in the `items` table (edit them in Supabase, no code change needed);
 `buy_shop_item` / `equip_breed` check balance and ownership server-side.
+
+## Credits
+
+- Font **BoldPixels** by YukiPixels - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (https://linktr.ee/yukipixels)
+- Font **Chibi Mono** by SpicyGame Studios - [CC0](https://creativecommons.org/public-domain/cc0/) (https://spicygame.itch.io/fonts)
+- Lofi music by Avanti, Aventure, Lukrembo, massobeats and Moavii (see song titles in the player)
