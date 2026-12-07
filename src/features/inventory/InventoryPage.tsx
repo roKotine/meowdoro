@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { AnalogClock } from '../../components/AnalogClock'
 import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
+import { XpBar } from '../../components/XpBar'
+import { levelFromTotalXp } from '../../core/progression'
+import { BASE_CLOCK, BASE_XP_BAR, clockSkin, xpBarSkin } from '../../core/skins'
 import { ItemIcon } from '../../components/ItemIcon'
 import { borderColor, buildLook, COSMETIC_SLOTS, EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
 import {
@@ -7,6 +11,7 @@ import {
   type CatalogItem,
   type CosmeticSlot,
   type EquippedEntry,
+  type SkinSlot,
   type InventoryEntry,
   type Profile,
 } from '../../lib/api'
@@ -49,6 +54,45 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
 
   const boxes = owned.filter((x) => x.item.category === 'box')
   const breeds = owned.filter((x) => x.item.category === 'breed')
+  const level = levelFromTotalXp(profile?.total_xp ?? 0).level
+
+  /** Clock / XP bar group: the base skin is always owned. */
+  function skinGroup(slot: SkinSlot, label: string) {
+    const worn = equipped.find((e) => e.slot === slot)?.item_id ?? null
+    const preview = (itemId: string | null) =>
+      slot === 'clock' ? (
+        <div className="cat-stage pixel-inset flex justify-center py-1">
+          <AnalogClock progress={0.4} skin={itemId ? clockSkin(itemId) : BASE_CLOCK} className="size-32" />
+        </div>
+      ) : (
+        <div className="cat-stage pixel-inset px-2 py-3">
+          <XpBar level={level} progress={0.6} label="" skin={itemId ? xpBarSkin(itemId) : BASE_XP_BAR} />
+        </div>
+      )
+    const entries = [
+      { id: null as string | null, name: slot === 'clock' ? 'Base Clock' : 'Base XP Bar' },
+      ...owned.filter((x) => x.item.category === slot).map((x) => ({ id: x.item.id as string | null, name: x.item.name })),
+    ]
+    return (
+      <Group label={label} wide={slot === 'xp_bar'}>
+        {entries.map(({ id, name }) => {
+          const key = `${slot}:${id ?? 'base'}`
+          return (
+            <Card key={key} color="var(--line)">
+              {preview(id)}
+              <Name name={name} />
+              <EquipBtn
+                equipped={worn === id}
+                busy={busyKey === key}
+                disabled={busyKey !== null}
+                onEquip={() => act(key, () => api.equipCosmetic(slot, id))}
+              />
+            </Card>
+          )
+        })}
+      </Group>
+    )
+  }
 
   return (
     <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
@@ -135,6 +179,9 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
           ))}
         </Group>
 
+        {skinGroup('clock', 'CLOCKS')}
+        {skinGroup('xp_bar', 'XP BARS')}
+
         {/* Cosmetics, one group per type */}
         {COSMETIC_SLOTS.map(({ slot, label }) => {
           const items = owned.filter((x) => x.item.category === slot)
@@ -187,11 +234,13 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
   )
 }
 
-function Group({ label, children }: { label: string; children: ReactNode }) {
+function Group({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div>
       <h3 className="font-pixel mb-3 text-xs">{label}</h3>
-      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-4">{children}</div>
+      <div className={`grid gap-3 ${wide ? 'grid-cols-1 sm:grid-cols-2' : 'grid-cols-2 sm:grid-cols-3 xl:grid-cols-4'}`}>
+        {children}
+      </div>
     </div>
   )
 }

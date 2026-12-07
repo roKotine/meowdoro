@@ -42,6 +42,8 @@ Milestone 2 in progress:
 - [x] New base cat (Basemeow) and sprite XP bar
 - [x] Layered cosmetics (6 types) + Inventory tab
 - [x] Gacha boxes (Alpha Box #1), server-rolled, CS:GO-style opening, Unusual effects
+- [x] Clock skins (100 coins) and XP bar skins (120 coins), bought once, equipped in Inventory
+- [x] Sound effects (public/sounds/)
 - [ ] Fishing minigame
 
 ## Database

@@ -9,12 +9,13 @@ import {
   formatClock,
   remainingMs,
 } from '../core/timer'
+import type { ClockSkin } from '../core/skins'
 import { AnalogClock } from './AnalogClock'
 
 type Pomodoro = ReturnType<typeof usePomodoro>
 
 /** Centre card from the wireframe: clock, digital display, controls. */
-export function TimerCard({ pomo }: { pomo: Pomodoro }) {
+export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: ClockSkin }) {
   const { timer, now, focusMinutes, lastReward, busy, error } = pomo
   const isFocus = timer.mode === 'focus'
   const idle = timer.status === 'idle'
@@ -45,7 +46,7 @@ export function TimerCard({ pomo }: { pomo: Pomodoro }) {
 
       {/* Clock + digital display + length controls */}
       <div className="flex flex-col items-center gap-4 sm:flex-row">
-        <AnalogClock progress={progress} />
+        <AnalogClock progress={progress} skin={clockSkin} />
 
         <div className="flex w-full flex-1 flex-col gap-3">
           <div

@@ -1,4 +1,5 @@
 import type { Look } from '../core/cosmetics'
+import type { XpBarSkin } from '../core/skins'
 import { levelFromTotalXp, MAX_LEVEL } from '../core/progression'
 import type { Profile } from '../lib/api'
 import { CatAvatar } from './CatAvatar'
@@ -14,10 +15,11 @@ interface Props {
   /** Error text if the profile failed to load. */
   error: string | null
   studying: boolean
+  xpBarSkin: XpBarSkin
 }
 
 /** Left card from the wireframe: name | coins, the cat, level + XP bar. */
-export function CatCard({ profile, catSprite, look, error, studying }: Props) {
+export function CatCard({ profile, catSprite, look, error, studying, xpBarSkin }: Props) {
   const info = levelFromTotalXp(profile?.total_xp ?? 0)
   const atMax = info.level >= MAX_LEVEL
   const progress = atMax ? 1 : info.xpIntoLevel / info.xpForThisLevel
@@ -53,7 +55,7 @@ export function CatCard({ profile, catSprite, look, error, studying }: Props) {
 
       {/* Level + XP bar */}
       <div className="bg-panel-alt border-line border-t-3 px-2 pt-2 pb-3">
-        <XpBar level={info.level} progress={progress} label={`Level ${info.level}, XP to next level`} />
+        <XpBar level={info.level} progress={progress} label={`Level ${info.level}, XP to next level`} skin={xpBarSkin} />
         <div className="text-muted mt-1 flex justify-between px-2 text-[10px]">
           <span>{atMax ? 'MAX LEVEL' : `${info.xpIntoLevel} / ${info.xpForThisLevel} XP`}</span>
           <span>{((profile?.total_focus_minutes ?? 0) / 60).toFixed(1)} H STUDIED</span>

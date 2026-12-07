@@ -1,5 +1,9 @@
 import { useState, type ReactNode } from 'react'
+import { AnalogClock } from '../../components/AnalogClock'
 import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
+import { XpBar } from '../../components/XpBar'
+import { levelFromTotalXp } from '../../core/progression'
+import { clockSkin, xpBarSkin } from '../../core/skins'
 import { CoinIcon } from '../../components/CoinIcon'
 import { EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
 import { api, type CatalogItem, type InventoryEntry, type Profile } from '../../lib/api'
@@ -7,6 +11,16 @@ import { SHOP_CATEGORIES } from './breeds'
 import type { Catalog } from './useCatalog'
 
 const MAX_PER_PURCHASE = 10
+
+/** Bought once, owned forever. */
+const ONE_TIME = new Set(['breed', 'clock', 'xp_bar'])
+
+const CATEGORY_NOTES: Record<string, string> = {
+  box: 'BOXES GO TO YOUR INVENTORY - OPEN THEM THERE.',
+  breed: 'CAT BREEDS ARE PERMANENT. EQUIP THEM IN YOUR INVENTORY.',
+  clock: 'CLOCK SKINS ARE PERMANENT. EQUIP THEM IN YOUR INVENTORY.',
+  xp_bar: 'XP BAR SKINS ARE PERMANENT. EQUIP THEM IN YOUR INVENTORY.',
+}
 
 interface Props {
   profile: Profile | null
@@ -32,6 +46,7 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
   const owned = new Set(inventory.map((e) => e.item_id))
   const forSale = catalog.items.filter((i) => i.shop_price !== null)
   const qty = (id: string) => quantities[id] ?? 1
+  const level = levelFromTotalXp(profile?.total_xp ?? 0).level
 
   async function buy(item: CatalogItem, quantity: number) {
     setBusyId(item.id)
@@ -42,7 +57,11 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
       setMessage(
         item.category === 'box'
           ? { text: `BOUGHT ${quantity}x ${item.name.toUpperCase()}!`, error: false, toInventory: true }
-          : { text: `${item.name.toUpperCase()} ADOPTED!`, error: false, toInventory: true },
+          : {
+              text: `${item.name.toUpperCase()} ${item.category === 'breed' ? 'ADOPTED' : 'BOUGHT'}!`,
+              error: false,
+              toInventory: true,
+            },
       )
       setQuantities((q) => ({ ...q, [item.id]: 1 }))
     } catch (e) {
@@ -93,15 +112,15 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
           <div key={category}>
             <h3 className="font-pixel mb-1 text-xs">{label}</h3>
             <p className="text-muted mb-3 text-[10px]">
-              {category === 'box'
-                ? 'BOXES GO TO YOUR INVENTORY - OPEN THEM THERE.'
-                : 'CAT BREEDS ARE PERMANENT. EQUIP THEM IN YOUR INVENTORY.'}
+              {CATEGORY_NOTES[category] ?? ''}
             </p>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
+            <div
+              className={`grid gap-3 ${category === 'xp_bar' ? 'grid-cols-1 sm:grid-cols-2 lg:grid-cols-3' : 'grid-cols-2 sm:grid-cols-3 lg:grid-cols-5'}`}
+            >
               {items.map((item) => {
                 const price = item.shop_price ?? 0
                 const isBox = item.category === 'box'
-                const ownedBreed = item.category === 'breed' && owned.has(item.id)
+                const ownedBreed = ONE_TIME.has(item.category) && owned.has(item.id)
                 const n = isBox ? qty(item.id) : 1
                 const total = price * n
                 const canAfford = !!profile && coins >= total
@@ -115,6 +134,12 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
                     <div className="cat-stage pixel-inset flex justify-center py-2">
                       {isBox ? (
                         <img src={spriteUrl(item.sprite)} alt="" className="pixelated size-32" />
+                      ) : item.category === 'clock' ? (
+                        <AnalogClock progress={0.4} skin={clockSkin(item.id)} className="size-32" />
+                      ) : item.category === 'xp_bar' ? (
+                        <div className="w-full px-2 py-3">
+                          <XpBar level={level} progress={0.6} label={item.name} skin={xpBarSkin(item.id)} />
+                        </div>
                       ) : (
                         <CatAvatar body={item.sprite} scale={2} />
                       )}

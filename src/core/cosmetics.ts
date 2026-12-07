@@ -70,6 +70,7 @@ export function buildLook(equipped: EquippedEntry[], catalog: CatalogItem[]): Lo
   const cosmetics: Look['cosmetics'] = {}
   const effects = new Set<UnusualEffect>()
   for (const e of equipped) {
+    if (e.slot === 'clock' || e.slot === 'xp_bar') continue
     const item = catalog.find((i) => i.id === e.item_id)
     if (!item) continue
     cosmetics[e.slot] = item.sprite

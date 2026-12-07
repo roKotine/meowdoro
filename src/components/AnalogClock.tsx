@@ -1,46 +1,43 @@
+import { BASE_CLOCK, handCells, ringCells, type Cell, type ClockSkin } from '../core/skins'
+import { spriteUrl } from './CatAvatar'
+
+const HAND_COLOR = '#16161d'
+const OUTLINE = '#16161d'
+
 /**
- * Pixel-style clock face. The orange ring fills up as the session progresses
- * and the hand sweeps once around per session.
+ * The timer clock: a 64x64 clock sprite with a pixel progress ring, a black
+ * hand that sweeps once per session, and a coloured middle ball. Ring and
+ * ball colours come from the equipped clock skin.
  */
-export function AnalogClock({ progress }: { progress: number }) {
+export function AnalogClock({
+  progress,
+  skin = BASE_CLOCK,
+  className = 'size-32 sm:size-48',
+}: {
+  progress: number
+  skin?: ClockSkin
+  /** Size classes - keep to whole multiples of 64px so pixels stay crisp. */
+  className?: string
+}) {
   const p = Math.min(1, Math.max(0, progress))
-  const r = 30
-  const circumference = 2 * Math.PI * r
-  const angle = p * 360
+  const { x: cx, y: cy } = skin.center
 
   return (
-    <svg viewBox="0 0 100 100" className="size-28 shrink-0 sm:size-32" aria-hidden="true">
-      {/* face */}
-      <circle cx="50" cy="50" r="44" fill="var(--btn)" stroke="var(--line)" strokeWidth="6" />
-      {/* hour ticks */}
-      {Array.from({ length: 12 }, (_, i) => {
-        const a = (i / 12) * Math.PI * 2
-        return (
-          <rect
-            key={i}
-            x={50 + Math.sin(a) * 36 - 2}
-            y={50 - Math.cos(a) * 36 - 2}
-            width="4"
-            height="4"
-            fill="var(--ink)"
-            shapeRendering="crispEdges"
-          />
-        )
-      })}
-      {/* progress ring */}
-      <circle
-        cx="50"
-        cy="50"
-        r={r}
-        fill="none"
-        stroke="var(--accent)"
-        strokeWidth="7"
-        strokeDasharray={`${p * circumference} ${circumference}`}
-        transform="rotate(-90 50 50)"
-      />
-      {/* hand */}
-      <rect x="48" y="22" width="4" height="30" fill="var(--ink)" transform={`rotate(${angle} 50 50)`} />
-      <rect x="45" y="45" width="10" height="10" fill="var(--accent)" stroke="var(--line)" strokeWidth="2" />
-    </svg>
+    <div className={`relative shrink-0 ${className}`} aria-hidden="true">
+      <img src={spriteUrl(skin.sprite)} alt="" draggable={false} className="pixelated absolute inset-0 size-full" />
+      <svg viewBox="0 0 64 64" className="absolute inset-0 size-full" shapeRendering="crispEdges">
+        <Cells cells={ringCells(p, cx, cy)} fill={skin.color} />
+        <Cells cells={handCells(p, cx, cy)} fill={HAND_COLOR} />
+        {/* Middle ball: 5x5 outline with a 3x3 coloured centre */}
+        <rect x={cx - 2} y={cy - 2} width="5" height="5" fill={OUTLINE} />
+        <rect x={cx - 1} y={cy - 1} width="3" height="3" fill={skin.color} />
+      </svg>
+    </div>
   )
+}
+
+function Cells({ cells, fill }: { cells: Cell[]; fill: string }) {
+  // One path for all cells keeps the DOM small.
+  const d = cells.map(([x, y]) => `M${x} ${y}h1v1h-1z`).join('')
+  return <path d={d} fill={fill} />
 }

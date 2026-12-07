@@ -6,6 +6,7 @@ import { LoginPage } from './features/auth/LoginPage'
 import { logout, useAuth } from './features/auth/useAuth'
 import { buildLook } from './core/cosmetics'
 import { levelFromTotalXp } from './core/progression'
+import { equippedSkins } from './core/skins'
 import { playSound } from './lib/sound'
 import { InventoryPage } from './features/inventory/InventoryPage'
 import { usePlayer } from './features/player/usePlayer'
@@ -49,6 +50,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const studying = pomo.timer.mode === 'focus' && pomo.timer.status === 'running'
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const look = buildLook(equipped, catalog.items)
+  const skins = equippedSkins(equipped)
 
   // Level-up sound: only when the level rises while you're here, not on load.
   const level = profile ? levelFromTotalXp(profile.total_xp).level : null
@@ -105,8 +107,9 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
             look={look}
             error={error}
             studying={studying}
+            xpBarSkin={skins.xpBar}
           />
-          <TimerCard pomo={pomo} />
+          <TimerCard pomo={pomo} clockSkin={skins.clock} />
         </main>
       )}
     </div>

@@ -17,7 +17,10 @@ export interface Profile {
 }
 
 export type CosmeticSlot = 'hat' | 'eyes' | 'face' | 'neck' | 'body' | 'wings'
-export type ItemCategory = 'breed' | 'box' | CosmeticSlot | 'background' | 'title'
+/** Skins for the timer clock and the XP bar (bought once, one of each worn). */
+export type SkinSlot = 'clock' | 'xp_bar'
+export type EquipSlot = CosmeticSlot | SkinSlot
+export type ItemCategory = 'breed' | 'box' | CosmeticSlot | SkinSlot | 'background' | 'title'
 export type Rarity = 'common' | 'rare' | 'ultra' | 'epic' | 'legendary'
 /** Unusual effects. '' in the database = a normal (non-Unusual) item. */
 export type UnusualEffect = 'flaming' | 'shadow_ball'
@@ -43,7 +46,7 @@ export interface InventoryEntry {
 }
 
 export interface EquippedEntry {
-  slot: CosmeticSlot
+  slot: EquipSlot
   item_id: string
   effect: UnusualEffect | ''
 }
@@ -145,7 +148,7 @@ export const api = {
     rpc<{ item_id: string; quantity: number; coins: number }>('buy_shop_item', { p_item_id: itemId, p_quantity: quantity }),
   openBox: (boxId: string) => rpc<OpenResult>('open_box', { p_box_id: boxId }),
   /** itemId null = take off whatever is in that slot. */
-  equipCosmetic: (slot: CosmeticSlot, itemId: string | null, effect: UnusualEffect | '' = '') =>
+  equipCosmetic: (slot: EquipSlot, itemId: string | null, effect: UnusualEffect | '' = '') =>
     rpc<unknown>('equip_cosmetic', { p_slot: slot, p_item_id: itemId, p_effect: effect }),
   /** Pass null to switch back to the base cat. */
   equipBreed: (itemId: string | null) => rpc<{ equipped_breed: string | null }>('equip_breed', { p_item_id: itemId }),

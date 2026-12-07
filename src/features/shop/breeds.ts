@@ -13,6 +13,8 @@ export function breedSprite(equippedBreed: string | null | undefined, catalog: C
 export const SHOP_CATEGORIES: { category: CatalogItem['category']; label: string }[] = [
   { category: 'box', label: 'GACHA BOXES' },
   { category: 'breed', label: 'CAT BREEDS' },
+  { category: 'clock', label: 'CLOCKS' },
+  { category: 'xp_bar', label: 'XP BARS' },
   { category: 'background', label: 'BACKGROUNDS' },
   { category: 'title', label: 'TITLES' },
 ]
