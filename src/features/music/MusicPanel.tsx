@@ -25,7 +25,9 @@ export function MusicPanel() {
           src={icon('disc')}
           alt=""
           draggable={false}
-          className="pixelated disc-spin size-24 shrink-0 select-none"
+          // Smooth scaling while spinning (crisp pixels look jagged when rotated),
+          // crisp pixel art when it's standing still.
+          className={`disc-spin size-24 shrink-0 select-none sm:size-32 ${s.playing ? '' : 'pixelated'}`}
           style={{ animationPlayState: s.playing ? 'running' : 'paused' }}
         />
         <div className="flex min-w-0 flex-1 flex-col gap-2">
