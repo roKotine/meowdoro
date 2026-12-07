@@ -4,6 +4,10 @@ import { ATMOSPHERE_LABELS, ATMOSPHERES, getState, music, SONGS, subscribe } fro
 
 const icon = (name: string) => spriteUrl(`music/${name}.png`)
 
+// Full URL on purpose: a relative url() inside a CSS variable is resolved
+// from the stylesheet's folder (assets/) in the built site, not the page.
+const KNOB_CSS = `url("${new URL(icon('knob'), document.baseURI).href}")`
+
 const formatTime = (s: number) => {
   if (!Number.isFinite(s) || s < 0) s = 0
   const m = Math.floor(s / 60)
@@ -166,7 +170,7 @@ function PixelRange({
       value={Math.min(value, max)}
       disabled={disabled}
       onChange={(e) => onChange(Number(e.target.value))}
-      style={{ '--fill': `${fill}%`, '--knob': `url("${icon('knob')}")` } as CSSProperties}
+      style={{ '--fill': `${fill}%`, '--knob': KNOB_CSS } as CSSProperties}
     />
   )
 }
