@@ -1,50 +1,51 @@
 import type { ReactNode } from 'react'
-import { BREAK_MINUTES, usePomodoro } from '../features/timer/usePomodoro'
-import { coinRateForMinute, MAX_COIN_RATE, rewardForFocusedMs } from '../core/rewards'
+import { usePomodoro } from '../features/timer/usePomodoro'
+import { FocusSummaryDialog } from '../features/timer/FocusSummaryDialog'
+import { BONUS_COINS, BONUS_EVERY_MINUTES, focusSummary, SESSIONS_PER_CYCLE } from '../core/rewards'
 import {
-  elapsedMs,
+  BREAK_MAX_MINUTES,
+  BREAK_MIN_MINUTES,
+  BREAK_STEP_MINUTES,
   FOCUS_MAX_MINUTES,
   FOCUS_MIN_MINUTES,
   FOCUS_STEP_MINUTES,
   formatClock,
-  remainingMs,
 } from '../core/timer'
 import type { ClockSkin } from '../core/skins'
 import { AnalogClock } from './AnalogClock'
+import { CoinIcon } from './CoinIcon'
+import { SessionBalls } from './SessionBalls'
 
 type Pomodoro = ReturnType<typeof usePomodoro>
 
-/** Centre card from the wireframe: clock, digital display, controls. */
+const MIN = 60_000
+
+/** Centre card: clock, digital display, settings/progress, controls, session balls. */
 export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: ClockSkin }) {
-  const { timer, now, focusMinutes, lastReward, busy, error } = pomo
-  const isFocus = timer.mode === 'focus'
-  const idle = timer.status === 'idle'
-  const elapsed = elapsedMs(timer, now)
-  const progress = timer.durationMs > 0 ? elapsed / timer.durationMs : 0
-  const pending = rewardForFocusedMs(elapsed)
-  const rate = coinRateForMinute(Math.floor(elapsed / 60_000) + 1)
+  const { phase, idle, busy, error, focusMinutes, breakMinutes, sessionsCompleted } = pomo
+  const active = phase && phase.kind !== 'done' ? phase : null
+  const onBreak = active?.kind === 'break'
+  const progress = active ? active.elapsedMs / active.lengthMs : 0
+  const remaining = active ? active.lengthMs - active.elapsedMs : idle ? focusMinutes * MIN : 0
+  const earned = focusSummary(pomo.focusedMs, sessionsCompleted)
+  const focusedMin = Math.floor(pomo.focusedMs / MIN)
+  const nextBonusIn = BONUS_EVERY_MINUTES - (focusedMin % BONUS_EVERY_MINUTES)
+
+  const status = idle
+    ? `${SESSIONS_PER_CYCLE} SESSIONS`
+    : active
+      ? `${onBreak ? 'BREAK' : 'SESSION'} ${active.index + 1}/${SESSIONS_PER_CYCLE}${pomo.paused ? ' · PAUSED' : ''}`
+      : 'DONE'
 
   return (
-    <section className="pixel-box flex flex-col gap-4 p-4" aria-label="Pomodoro timer">
-      {/* Header: title + Focus/Break */}
+    <section className="pixel-box flex flex-col gap-4 p-4" aria-label="Focus timer">
+      {/* Header */}
       <div className="border-line flex items-center justify-between gap-2 border-b-3 pb-3">
-        <h2 className="font-pixel text-sm">TIMER</h2>
-        <div className="flex gap-1.5" role="group" aria-label="Timer mode">
-          {(['focus', 'break'] as const).map((m) => (
-            <button
-              key={m}
-              onClick={() => pomo.switchMode(m)}
-              disabled={!idle}
-              aria-pressed={timer.mode === m}
-              className={`pixel-btn px-2.5 py-1 text-[11px] ${timer.mode === m ? 'pixel-btn-accent' : ''}`}
-            >
-              {m === 'focus' ? 'FOCUS' : `BREAK ${BREAK_MINUTES}M`}
-            </button>
-          ))}
-        </div>
+        <h2 className="font-pixel text-sm">FOCUS</h2>
+        <span className={`pixel-inset px-2 py-1 text-[11px] font-bold ${onBreak ? 'text-muted' : ''}`}>{status}</span>
       </div>
 
-      {/* Clock + digital display + length controls */}
+      {/* Clock + digital display + settings/progress */}
       <div className="flex flex-col items-center gap-4 sm:flex-row">
         <AnalogClock progress={progress} skin={clockSkin} />
 
@@ -54,78 +55,85 @@ export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: Cloc
             role="timer"
             aria-live="off"
           >
-            {formatClock(remainingMs(timer, now))}
+            {formatClock(remaining)}
           </div>
 
-          {isFocus && idle ? (
-            <div className="flex items-stretch gap-2">
-              <button
-                onClick={() => pomo.changeFocusMinutes(-FOCUS_STEP_MINUTES)}
-                disabled={focusMinutes <= FOCUS_MIN_MINUTES}
-                className="pixel-btn px-3 py-1.5 text-xs"
-                aria-label={`Remove ${FOCUS_STEP_MINUTES} minutes`}
-              >
-                -{FOCUS_STEP_MINUTES}
-              </button>
-              <div className="pixel-inset flex flex-1 items-center justify-center text-xs font-bold">
-                {focusMinutes} MIN
-              </div>
-              <button
-                onClick={() => pomo.changeFocusMinutes(FOCUS_STEP_MINUTES)}
-                disabled={focusMinutes >= FOCUS_MAX_MINUTES}
-                className="pixel-btn px-3 py-1.5 text-xs"
-                aria-label={`Add ${FOCUS_STEP_MINUTES} minutes`}
-              >
-                +{FOCUS_STEP_MINUTES}
-              </button>
-            </div>
+          {idle ? (
+            <>
+              <Stepper
+                label="FOCUS"
+                value={focusMinutes}
+                step={FOCUS_STEP_MINUTES}
+                min={FOCUS_MIN_MINUTES}
+                max={FOCUS_MAX_MINUTES}
+                onChange={pomo.changeFocusMinutes}
+              />
+              <Stepper
+                label="BREAK"
+                value={breakMinutes}
+                step={BREAK_STEP_MINUTES}
+                min={BREAK_MIN_MINUTES}
+                max={BREAK_MAX_MINUTES}
+                onChange={pomo.changeBreakMinutes}
+              />
+            </>
           ) : (
-            <div className="pixel-inset flex items-center justify-center px-2 py-2 text-center text-[11px]">
-              {isFocus ? (
-                <span>
-                  EARNED <b>{pending.coins}</b> COINS · <b>{pending.xp}</b> XP
-                </span>
-              ) : (
+            <div className="pixel-inset flex items-center justify-center gap-1 px-2 py-2 text-center text-[11px]">
+              {pomo.summary ? (
+                <span>ALL DONE! CLAIM YOUR MEOWCOINS</span>
+              ) : onBreak ? (
                 <span>BREAK TIME · STRETCH & SIP WATER</span>
+              ) : (
+                <>
+                  <span>EARNED</span>
+                  <CoinIcon />
+                  <b>{earned.coins + earned.bonus}</b>
+                  <span>· {earned.xp} XP</span>
+                </>
               )}
             </div>
           )}
         </div>
       </div>
 
-      {/* Coin rate info */}
-      {isFocus && (
-        <div className="pixel-inset flex items-center justify-between px-3 py-1.5 text-[10px]">
-          <span>RATE RISES EVERY 10 MIN</span>
-          <span className="font-bold">
-            {idle ? 1 : rate} / MIN (MAX {MAX_COIN_RATE})
-          </span>
-        </div>
-      )}
+      {/* Bonus info */}
+      <div className="pixel-inset flex items-center justify-between gap-2 px-3 py-1.5 text-[10px]">
+        <span className="flex items-center gap-1">
+          +{BONUS_COINS} <CoinIcon className="size-3" /> EVERY {BONUS_EVERY_MINUTES} MIN FOCUS
+        </span>
+        <span className="font-bold">{idle || pomo.summary ? '2 SESSIONS x2 · 3 x3' : `NEXT BONUS IN ${nextBonusIn} MIN`}</span>
+      </div>
 
       {/* Controls */}
-      <div className="grid grid-cols-2 gap-2">
-        {idle ? (
-          <CtrlBtn onClick={pomo.start} disabled={busy} accent className="col-span-2">
-            {isFocus ? 'START FOCUS' : 'START BREAK'}
-          </CtrlBtn>
-        ) : (
-          <>
-            {timer.status === 'running' ? (
-              <CtrlBtn onClick={pomo.pause} disabled={busy} accent>
-                PAUSE
-              </CtrlBtn>
-            ) : (
-              <CtrlBtn onClick={pomo.resume} disabled={busy} accent>
-                RESUME
-              </CtrlBtn>
-            )}
-            <CtrlBtn onClick={pomo.stop} disabled={busy}>
-              STOP
+      {idle ? (
+        <CtrlBtn onClick={pomo.start} disabled={busy} accent>
+          START FOCUS
+        </CtrlBtn>
+      ) : pomo.summary ? (
+        <CtrlBtn onClick={pomo.claim} disabled={busy} accent>
+          CLAIM
+        </CtrlBtn>
+      ) : (
+        <div className={`grid gap-2 ${onBreak ? 'grid-cols-3' : 'grid-cols-2'}`}>
+          {pomo.paused ? (
+            <CtrlBtn onClick={pomo.resume} disabled={busy} accent>
+              RESUME
             </CtrlBtn>
-          </>
-        )}
-      </div>
+          ) : (
+            <CtrlBtn onClick={pomo.pause} disabled={busy || !active} accent>
+              PAUSE
+            </CtrlBtn>
+          )}
+          {onBreak && (
+            <CtrlBtn onClick={pomo.skipBreak} disabled={busy}>
+              SKIP BREAK
+            </CtrlBtn>
+          )}
+          <CtrlBtn onClick={pomo.end} disabled={busy || !active}>
+            END SESSION
+          </CtrlBtn>
+        </div>
+      )}
 
       {error && (
         <p className="text-danger text-center text-xs" role="alert">
@@ -133,14 +141,52 @@ export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: Cloc
         </p>
       )}
 
-      {lastReward && idle && (
-        <p className="pixel-inset p-2 text-center text-xs" role="status">
-          {lastReward.minutes > 0
-            ? `NICE WORK! +${lastReward.coins} COINS, +${lastReward.xp} XP (${lastReward.minutes} MIN)`
-            : 'ENDED BEFORE A FULL MINUTE - NO REWARD THIS TIME.'}
-        </p>
-      )}
+      {/* Session balls */}
+      <SessionBalls completed={sessionsCompleted} current={active?.kind === 'focus' ? active.index : null} />
+
+      {pomo.summary && <FocusSummaryDialog summary={pomo.summary} onClaim={pomo.claim} busy={busy} />}
     </section>
+  )
+}
+
+function Stepper({
+  label,
+  value,
+  step,
+  min,
+  max,
+  onChange,
+}: {
+  label: string
+  value: number
+  step: number
+  min: number
+  max: number
+  onChange: (delta: number) => void
+}) {
+  return (
+    <div className="flex items-stretch gap-2">
+      <button
+        onClick={() => onChange(-step)}
+        disabled={value <= min}
+        className="pixel-btn px-3 py-1.5 text-xs"
+        aria-label={`${label.toLowerCase()}: remove ${step} minutes`}
+      >
+        -{step}
+      </button>
+      <div className="pixel-inset flex flex-1 items-center justify-between px-3 text-xs">
+        <span className="text-muted text-[10px]">{label}</span>
+        <b>{value} MIN</b>
+      </div>
+      <button
+        onClick={() => onChange(step)}
+        disabled={value >= max}
+        className="pixel-btn px-3 py-1.5 text-xs"
+        aria-label={`${label.toLowerCase()}: add ${step} minutes`}
+      >
+        +{step}
+      </button>
+    </div>
   )
 }
 
@@ -149,19 +195,17 @@ function CtrlBtn({
   onClick,
   disabled,
   accent = false,
-  className = '',
 }: {
   children: ReactNode
   onClick: () => void
   disabled?: boolean
   accent?: boolean
-  className?: string
 }) {
   return (
     <button
       onClick={onClick}
       disabled={disabled}
-      className={`pixel-btn font-pixel py-3 text-[11px] ${accent ? 'pixel-btn-accent' : ''} ${className}`}
+      className={`pixel-btn font-pixel py-3 text-[11px] ${accent ? 'pixel-btn-accent' : ''}`}
     >
       {children}
     </button>

@@ -1,45 +1,54 @@
 /**
- * MeowCoin + XP reward rules (design doc section 2).
+ * MeowCoin + XP reward rules for a focus cycle (3 focus sessions).
  *
- * - Coin rate starts at 1/min and rises by 1 after each completed 10-minute
- *   block of an uninterrupted focus session, capped at 5/min.
- * - XP is a flat 1 per focused minute.
- * - Only FULL minutes earn rewards (open question in the doc; chosen for now).
+ * - 1 coin and 1 XP per full focused minute. Breaks earn nothing.
+ * - +5 bonus coins for every 10 focused minutes, counted across the cycle.
+ * - Session bonus: 3 sessions completed = bonus x3, 2 sessions = bonus x2.
+ *   (Shown as its own line: the extra on top of the plain bonus.)
  *
- * NOTE: This same formula must later live on the server (Supabase function).
- * The browser copy is only used for display / previews.
+ * NOTE: The server calculates the real reward (private.cycle_reward in
+ * supabase/migrations/006_focus_cycles.sql). This copy is for display only
+ * and must match it.
  */
 
-export const MAX_COIN_RATE = 5
-export const MINUTES_PER_RATE_STEP = 10
-export const XP_PER_MINUTE = 1
+export const SESSIONS_PER_CYCLE = 3
+export const BONUS_EVERY_MINUTES = 10
+export const BONUS_COINS = 5
 
-/** Coin rate for a given minute of the session (1-based). */
-export function coinRateForMinute(minute: number): number {
-  if (minute < 1) return 0
-  return Math.min(MAX_COIN_RATE, Math.floor((minute - 1) / MINUTES_PER_RATE_STEP) + 1)
-}
-
-/** Total MeowCoins earned for `minutes` full focused minutes. */
-export function coinsForMinutes(minutes: number): number {
-  const m = Math.max(0, Math.floor(minutes))
-  let total = 0
-  for (let i = 1; i <= m; i++) total += coinRateForMinute(i)
-  return total
-}
-
-export function xpForMinutes(minutes: number): number {
-  return Math.max(0, Math.floor(minutes)) * XP_PER_MINUTE
-}
-
-export interface SessionReward {
+export interface FocusSummary {
   minutes: number
+  sessions_completed: number
+  /** 1 per focused minute. */
   coins: number
+  /** +5 per 10 focused minutes. */
+  bonus: number
+  /** Extra from completing 2 or 3 sessions. */
+  session_bonus: number
+  total: number
   xp: number
 }
 
-/** Reward for a session given the focused time in milliseconds. */
-export function rewardForFocusedMs(focusedMs: number): SessionReward {
+export function sessionMultiplier(sessionsCompleted: number): number {
+  if (sessionsCompleted >= 3) return 3
+  if (sessionsCompleted === 2) return 2
+  return 1
+}
+
+export function bonusForMinutes(minutes: number): number {
+  return Math.floor(Math.max(0, minutes) / BONUS_EVERY_MINUTES) * BONUS_COINS
+}
+
+export function focusSummary(focusedMs: number, sessionsCompleted: number): FocusSummary {
   const minutes = Math.floor(Math.max(0, focusedMs) / 60_000)
-  return { minutes, coins: coinsForMinutes(minutes), xp: xpForMinutes(minutes) }
+  const bonus = bonusForMinutes(minutes)
+  const mult = sessionMultiplier(sessionsCompleted)
+  return {
+    minutes,
+    sessions_completed: sessionsCompleted,
+    coins: minutes,
+    bonus,
+    session_bonus: bonus * (mult - 1),
+    total: minutes + bonus * mult,
+    xp: minutes,
+  }
 }

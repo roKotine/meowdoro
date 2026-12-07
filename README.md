@@ -16,7 +16,7 @@ npm run build    # production build into dist/
 ```
 public/sprites/        pixel art (every cosmetic layer = same 64x64 canvas as the cat)
 src/core/              pure game rules (no React) + tests
-  rewards.ts           MeowCoin rate steps & XP per minute
+  rewards.ts           Focus rewards: coins, 10-min bonus, session bonus
   progression.ts       XP curve & levels (cap 100)
   timer.ts             timestamp-based Pomodoro timer
 src/features/          React hooks wiring rules to state
@@ -51,8 +51,8 @@ Milestone 2 in progress:
 
 SQL files in `supabase/migrations/` are run in order in the Supabase
 SQL Editor. Players can only READ their own data; coins/XP are changed
-only by server functions (`start_focus`, `pause_focus`, `resume_focus`,
-`end_focus`), which calculate rewards from the server clock. Shop prices
+only by server functions (`start_focus_cycle`, `pause_focus_cycle`, `skip_break`,
+`end_focus_cycle`, `claim_focus_cycle`, ...), which calculate rewards from the server clock. Shop prices
 live in the `items` table (edit them in Supabase, no code change needed);
 `buy_shop_item` / `equip_breed` check balance and ownership server-side.
 

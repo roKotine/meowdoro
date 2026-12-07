@@ -4,7 +4,7 @@
  * these only ask.
  */
 import { supabase } from './supabase'
-import type { SessionReward } from '../core/rewards'
+import type { FocusSummary } from '../core/rewards'
 
 export interface Profile {
   id: string
@@ -69,14 +69,18 @@ export interface OpenResult {
   boxes_left: number
 }
 
-/** A focus session as reported by the server (times in epoch ms). */
-export interface ServerSession {
+/** A focus cycle (3 sessions + breaks) as reported by the server (times in epoch ms). */
+export interface ServerCycle {
   id: number
-  planned_minutes: number
+  focus_minutes: number
+  break_minutes: number
   started_at_ms: number
   paused_at_ms: number | null
   paused_ms: number
+  skipped_ms: number
   server_now_ms: number
+  /** Set once the cycle has ended; waiting to be claimed. */
+  summary: FocusSummary | null
 }
 
 async function rpc<T>(fn: string, args?: Record<string, unknown>): Promise<T> {
@@ -138,11 +142,14 @@ export const api = {
 
   isUsernameAvailable: (username: string) => rpc<boolean>('is_username_available', { p_username: username }),
 
-  getActiveFocus: () => rpc<ServerSession | null>('get_active_focus'),
-  startFocus: (minutes: number) => rpc<ServerSession>('start_focus', { p_planned_minutes: minutes }),
-  pauseFocus: () => rpc<ServerSession | null>('pause_focus'),
-  resumeFocus: () => rpc<ServerSession | null>('resume_focus'),
-  endFocus: () => rpc<SessionReward | null>('end_focus'),
+  getFocusCycle: () => rpc<ServerCycle | null>('get_focus_cycle'),
+  startFocusCycle: (focusMinutes: number, breakMinutes: number) =>
+    rpc<ServerCycle>('start_focus_cycle', { p_focus_minutes: focusMinutes, p_break_minutes: breakMinutes }),
+  pauseFocusCycle: () => rpc<ServerCycle | null>('pause_focus_cycle'),
+  resumeFocusCycle: () => rpc<ServerCycle | null>('resume_focus_cycle'),
+  skipBreak: () => rpc<ServerCycle | null>('skip_break'),
+  endFocusCycle: () => rpc<ServerCycle | null>('end_focus_cycle'),
+  claimFocusCycle: () => rpc<FocusSummary | null>('claim_focus_cycle'),
 
   buyShopItem: (itemId: string, quantity = 1) =>
     rpc<{ item_id: string; quantity: number; coins: number }>('buy_shop_item', { p_item_id: itemId, p_quantity: quantity }),

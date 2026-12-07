@@ -14,6 +14,7 @@ export const SOUNDS = {
   'reel-tick': 'each card passing the marker while the reel spins',
   'box-open': 'the box pops open when the reel stops',
   'level-up': 'your cat reaches a new level',
+  'session-complete': 'a focus session finishes (break starts)',
 } as const
 
 export type SoundName = keyof typeof SOUNDS

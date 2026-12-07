@@ -6,11 +6,9 @@
  * mobile app is suspended. All functions are pure: (state, now) -> new state.
  */
 
-export type TimerMode = 'focus' | 'break'
 export type TimerStatus = 'idle' | 'running' | 'paused'
 
 export interface TimerState {
-  mode: TimerMode
   status: TimerStatus
   durationMs: number
   /** Timestamp of the most recent start/resume, null when not running. */
@@ -19,16 +17,15 @@ export interface TimerState {
   accumulatedMs: number
 }
 
-export const idleTimer = (mode: TimerMode, durationMs: number): TimerState => ({
-  mode,
+export const idleTimer = (durationMs: number): TimerState => ({
   status: 'idle',
   durationMs,
   runningSince: null,
   accumulatedMs: 0,
 })
 
-export function startTimer(mode: TimerMode, durationMs: number, now: number): TimerState {
-  return { mode, status: 'running', durationMs, runningSince: now, accumulatedMs: 0 }
+export function startTimer(durationMs: number, now: number): TimerState {
+  return { status: 'running', durationMs, runningSince: now, accumulatedMs: 0 }
 }
 
 export function pauseTimer(s: TimerState, now: number): TimerState {
@@ -68,6 +65,17 @@ export function clampFocusMinutes(minutes: number): number {
 
 export function adjustFocusMinutes(current: number, delta: number): number {
   return clampFocusMinutes(current + delta)
+}
+
+/* ---- Break length setting ---- */
+export const BREAK_MIN_MINUTES = 5
+export const BREAK_MAX_MINUTES = 30
+export const BREAK_STEP_MINUTES = 5
+export const DEFAULT_BREAK_MINUTES = 5
+
+export function clampBreakMinutes(minutes: number): number {
+  if (!Number.isFinite(minutes)) return DEFAULT_BREAK_MINUTES
+  return Math.min(BREAK_MAX_MINUTES, Math.max(BREAK_MIN_MINUTES, Math.round(minutes)))
 }
 
 export function formatClock(ms: number): string {

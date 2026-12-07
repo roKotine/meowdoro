@@ -49,7 +49,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const catalog = useCatalog()
   // The timer lives here (not in a tab), so it keeps running while you shop.
   const pomo = usePomodoro({ onFocusEnded: refresh })
-  const studying = pomo.timer.mode === 'focus' && pomo.timer.status === 'running'
+  const studying = pomo.running && pomo.phase?.kind === 'focus'
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const look = buildLook(equipped, catalog.items)
   const skins = equippedSkins(equipped)
