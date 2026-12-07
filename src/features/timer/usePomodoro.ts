@@ -93,17 +93,25 @@ export function usePomodoro({ onFocusEnded }: Options) {
   const sessionsCompleted = summary ? summary.sessions_completed : timer ? sessionsCompletedAt(plan, pos) : 0
   const focusedMs = timer ? focusedMsAt(plan, pos) : 0
 
-  // Sound when a focus session finishes (not on page load).
-  const doneRef = useRef<{ id: number; n: number } | null>(null)
+  // Sound when a focus session finishes and when a break runs out
+  // (not on page load, and not when the player skips the break themselves).
+  const phaseKey = phase ? (phase.kind === 'done' ? 'done' : `${phase.kind}${phase.index}`) : null
+  const lastPhaseRef = useRef<{ id: number; key: string; n: number } | null>(null)
+  const skippedRef = useRef(false)
   useEffect(() => {
-    if (!cycle) {
-      doneRef.current = null
+    if (!cycle || !phaseKey) {
+      if (!cycle) lastPhaseRef.current = null
       return
     }
-    const prev = doneRef.current
-    if (prev && prev.id === cycle.id && sessionsCompleted > prev.n) playSound('session-complete')
-    doneRef.current = { id: cycle.id, n: sessionsCompleted }
-  }, [cycle, sessionsCompleted])
+    const prev = lastPhaseRef.current
+    if (prev && prev.id === cycle.id && prev.key !== phaseKey) {
+      const focusDone = sessionsCompleted > prev.n
+      const breakOver = prev.key.startsWith('break') && phaseKey.startsWith('focus') && !skippedRef.current
+      if (focusDone || breakOver) playSound('session-complete')
+    }
+    skippedRef.current = false
+    lastPhaseRef.current = { id: cycle.id, key: phaseKey, n: sessionsCompleted }
+  }, [cycle, phaseKey, sessionsCompleted])
 
   // Last focus session finished: ask the server to end the cycle (shows summary).
   const finishedRef = useRef<number | null>(null)
@@ -119,7 +127,15 @@ export function usePomodoro({ onFocusEnded }: Options) {
 
   const pause = useCallback(() => void run(async () => apply(await api.pauseFocusCycle())), [run, apply])
   const resume = useCallback(() => void run(async () => apply(await api.resumeFocusCycle())), [run, apply])
-  const skipBreak = useCallback(() => void run(async () => apply(await api.skipBreak())), [run, apply])
+  const skipBreak = useCallback(
+    () =>
+      void run(async () => {
+        const c = await api.skipBreak()
+        skippedRef.current = true
+        apply(c)
+      }),
+    [run, apply],
+  )
   const end = useCallback(() => void run(async () => apply(await api.endFocusCycle())), [run, apply])
 
   const claim = useCallback(() => {
