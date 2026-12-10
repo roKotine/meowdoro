@@ -8,7 +8,10 @@ import { LoginPage } from './features/auth/LoginPage'
 import { logout, useAuth } from './features/auth/useAuth'
 import { buildLook } from './core/cosmetics'
 import { levelFromTotalXp } from './core/progression'
-import { equippedSkins } from './core/skins'
+import { clockSkin, equippedSkins, xpBarSkin } from './core/skins'
+import { spriteUrl } from './components/CatAvatar'
+import { api } from './lib/api'
+import { preloadImages, useImagesReady } from './lib/preloadImages'
 import { playSound } from './lib/sound'
 import { useGains } from './lib/useGains'
 import { FishingPage } from './features/fishing/FishingPage'
@@ -43,6 +46,27 @@ interface HomeProps {
 
 const TABS: Tab[] = ['home', 'shop', 'inventory', 'fishing']
 
+/** Small sprites on the top bar and HOME screen: loaded before the page shows. */
+const HOME_SPRITES = [
+  'ui/coin.png',
+  'ui/Option.png',
+  'fishing/fishing_tab_icon.png',
+  'todo/Add.png',
+  'todo/Checkbox_Empty.png',
+  'todo/Checkbox_ticked.png',
+  'todo/Trash_Can.png',
+  ...['disc', 'play', 'pause', 'skip', 'knob', 'rain', 'fireplace', 'windy', 'night'].map((n) => `music/${n}.png`),
+  ...['ball-empty', 'ball-current', 'ball-done'].map((n) => `ui/${n}.png`),
+]
+
+/** Sprites not listed in the database, preloaded after the page opens. */
+const EXTRA_SPRITES = [
+  ...['Fishing_bg', 'Bobber', 'BobberDipped', 'Bite', 'reel_bar', 'fish_icon_in_bar', 'catch_zone_9x30', 'branch_rod_64x64',
+    'bait_jar', 'Wiggly_Worm', 'fish_diary_icon', 'fishing_tab_icon', 'Locked'].map((n) => `fishing/${n}.png`),
+  ...['Add', 'Checkbox_Empty', 'Checkbox_ticked', 'Trash_Can'].map((n) => `todo/${n}.png`),
+  ...['Option', 'Sleep', 'SpeakerMute', 'SpeakerOn', 'Sun', 'ball-current', 'ball-done', 'ball-empty'].map((n) => `ui/${n}.png`),
+]
+
 /** Current tab lives in the URL hash (#shop) so a refresh stays on the same page. */
 function tabFromHash(): Tab {
   const t = window.location.hash.slice(1) as Tab
@@ -69,6 +93,39 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const look = buildLook(equipped, catalog.items)
   const skins = equippedSkins(equipped)
+  const catBody = breedSprite(profile?.equipped_breed, catalog.items)
+
+  // Wait for the player's data and the images of their own look (cat, outfit,
+  // clock, XP bar) before showing the page, so nothing pops in or flashes the
+  // default look first.
+  const dataLoaded = (profile !== null && (catalog.items.length > 0 || catalog.error !== null)) || error !== null
+  const lookImagesReady = useImagesReady(
+    dataLoaded
+      ? [catBody, ...Object.values(look.cosmetics), skins.clock.sprite, skins.xpBar.frame, skins.xpBar.fill, ...HOME_SPRITES].map(
+          spriteUrl,
+        )
+      : [],
+  )
+  const ready = dataLoaded && lookImagesReady
+
+  // Then fetch every other sprite in the background (shop, inventory, fishing).
+  useEffect(() => {
+    if (!ready) return
+    const items = catalog.items
+    const sprites = [
+      ...items.map((i) => i.sprite),
+      ...catalog.gacha.boxes.map((b) => b.open_sprite),
+      ...items.filter((i) => i.category === 'clock').map((i) => clockSkin(i.id).sprite),
+      ...items.filter((i) => i.category === 'xp_bar').flatMap((i) => [xpBarSkin(i.id).frame, xpBarSkin(i.id).fill]),
+      ...EXTRA_SPRITES,
+    ]
+    void preloadImages(sprites.map(spriteUrl))
+    // Fish pictures come from the database.
+    api
+      .getFishingData()
+      .then((d) => preloadImages(d.fish.map((fish) => spriteUrl(fish.sprite))))
+      .catch(() => {})
+  }, [ready, catalog.items, catalog.gacha.boxes])
 
   // Level-up sound: only when the level rises while you're here, not on load.
   const level = profile ? levelFromTotalXp(profile.total_xp).level : null
@@ -94,6 +151,10 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
     const url = next === 'home' ? window.location.pathname + window.location.search : '#' + next
     window.history.replaceState(null, '', url)
     window.scrollTo(0, 0)
+  }
+
+  if (!ready) {
+    return <div className="font-pixel flex min-h-dvh items-center justify-center text-xs">LOADING...</div>
   }
 
   return (
@@ -133,7 +194,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
         <main>
           <FishingPage
             profile={profile}
-            catBody={breedSprite(profile?.equipped_breed, catalog.items)}
+            catBody={catBody}
             look={look}
             onChanged={refresh}
             onProfilePatch={patchProfile}
@@ -150,7 +211,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
           <div className="flex flex-col gap-4">
             <CatCard
               profile={profile}
-              catSprite={breedSprite(profile?.equipped_breed, catalog.items)}
+              catSprite={catBody}
               look={look}
               error={error}
               studying={studying}
