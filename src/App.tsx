@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import { BreakEndingBanner } from './components/BreakEndingBanner'
 import { CatCard } from './components/CatCard'
+import { GainText } from './components/GainText'
 import { TimerCard } from './components/TimerCard'
 import { TopBar, type Tab } from './components/TopBar'
 import { LoginPage } from './features/auth/LoginPage'
@@ -8,6 +10,8 @@ import { buildLook } from './core/cosmetics'
 import { levelFromTotalXp } from './core/progression'
 import { equippedSkins } from './core/skins'
 import { playSound } from './lib/sound'
+import { useGains } from './lib/useGains'
+import { FishingPage } from './features/fishing/FishingPage'
 import { InventoryPage } from './features/inventory/InventoryPage'
 import { MusicPanel } from './features/music/MusicPanel'
 import { music } from './features/music/musicPlayer'
@@ -17,6 +21,7 @@ import { ShopPage } from './features/shop/ShopPage'
 import { useCatalog } from './features/shop/useCatalog'
 import { useTheme, type Theme } from './features/theme/useTheme'
 import { usePomodoro } from './features/timer/usePomodoro'
+import { TodoCard } from './features/todo/TodoCard'
 
 export default function App() {
   const { session, loading } = useAuth()
@@ -36,7 +41,7 @@ interface HomeProps {
   onToggleTheme: () => void
 }
 
-const TABS: Tab[] = ['home', 'shop', 'inventory']
+const TABS: Tab[] = ['home', 'shop', 'inventory', 'fishing']
 
 /** Current tab lives in the URL hash (#shop) so a refresh stays on the same page. */
 function tabFromHash(): Tab {
@@ -45,11 +50,22 @@ function tabFromHash(): Tab {
 }
 
 function Home({ userId, theme, onToggleTheme }: HomeProps) {
-  const { profile, inventory, equipped, error, refresh } = usePlayer(userId)
+  const { profile, inventory, equipped, error, refresh, patchProfile } = usePlayer(userId)
   const catalog = useCatalog()
   // The timer lives here (not in a tab), so it keeps running while you shop.
-  const pomo = usePomodoro({ onFocusEnded: refresh })
+  const { gains, showGain } = useGains()
+  const pomo = usePomodoro({
+    onFocusEnded: (claimed) => {
+      void refresh()
+      // Float the rewards up on the home screen.
+      if (claimed?.total) showGain('coins', claimed.total)
+      if (claimed?.xp) showGain('xp', claimed.xp)
+      if (claimed?.worms) showGain('worms', claimed.worms)
+    },
+  })
   const studying = pomo.running && pomo.phase?.kind === 'focus'
+  // During focus (running or paused) only HOME is open; breaks unlock the rest.
+  const focusLock = pomo.phase?.kind === 'focus' && !pomo.summary
   const [tab, setTab] = useState<Tab>(tabFromHash)
   const look = buildLook(equipped, catalog.items)
   const skins = equippedSkins(equipped)
@@ -63,7 +79,17 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
     lastLevel.current = level
   }, [level])
 
+  // Focus time started (or the break ended): back to HOME. Leaving the fishing
+  // tab reels the line in, and the server gives the worm back.
+  useEffect(() => {
+    if (!focusLock || tab === 'home') return
+    setTab('home')
+    window.history.replaceState(null, '', window.location.pathname + window.location.search)
+    window.scrollTo(0, 0)
+  }, [focusLock, tab])
+
   function navigate(next: Tab) {
+    if (focusLock && next !== 'home') return
     setTab(next)
     const url = next === 'home' ? window.location.pathname + window.location.search : '#' + next
     window.history.replaceState(null, '', url)
@@ -72,7 +98,9 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
 
   return (
     <div className="safe-area mx-auto flex min-h-dvh max-w-5xl flex-col gap-4 px-3 sm:px-4">
-      <TopBar tab={tab} onNavigate={navigate} theme={theme} onToggleTheme={onToggleTheme} onLogout={() => {
+      <BreakEndingBanner phase={pomo.phase} running={pomo.running} />
+      <GainText gains={gains} className="fixed top-[38%] left-1/2 z-[60] -translate-x-1/2" />
+      <TopBar tab={tab} locked={focusLock} onNavigate={navigate} theme={theme} onToggleTheme={onToggleTheme} onLogout={() => {
           music.stopAll()
           void logout()
         }} />
@@ -101,6 +129,18 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
         </main>
       )}
 
+      {tab === 'fishing' && (
+        <main>
+          <FishingPage
+            profile={profile}
+            catBody={breedSprite(profile?.equipped_breed, catalog.items)}
+            look={look}
+            onChanged={refresh}
+            onProfilePatch={patchProfile}
+          />
+        </main>
+      )}
+
       {tab === 'home' && (
         /* Wireframe layout: cat card (left) + timer (centre).
            The right column (chat, fishtank) and the study group panel are
@@ -118,7 +158,11 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
             />
             <MusicPanel />
           </div>
-          <TimerCard pomo={pomo} clockSkin={skins.clock} />
+          {/* Right column: timer, then the to-do list under it */}
+          <div className="flex flex-col gap-4">
+            <TimerCard pomo={pomo} clockSkin={skins.clock} />
+            <TodoCard />
+          </div>
         </main>
       )}
     </div>

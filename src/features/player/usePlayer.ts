@@ -24,5 +24,8 @@ export function usePlayer(userId: string) {
     void refresh()
   }, [refresh])
 
-  return { profile, inventory, equipped, error, refresh }
+  /** Update a few profile fields straight from a server reply (no reload). */
+  const patchProfile = useCallback((fields: Partial<Profile>) => setProfile((p) => (p ? { ...p, ...fields } : p)), [])
+
+  return { profile, inventory, equipped, error, refresh, patchProfile }
 }

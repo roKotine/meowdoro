@@ -21,6 +21,7 @@ describe('focusSummary', () => {
       session_bonus: 70,
       total: 75 + 105,
       xp: 75,
+      worms: 225,
     })
   })
 
@@ -29,11 +30,12 @@ describe('focusSummary', () => {
     expect(s.bonus).toBe(30)
     expect(s.session_bonus).toBe(30)
     expect(s.total).toBe(60 + 60)
+    expect(s.worms).toBe(120)
   })
 
   it('1 session: no session bonus; only full minutes count', () => {
     const s = focusSummary(25 * MIN + 59_000, 1)
-    expect(s).toMatchObject({ minutes: 25, bonus: 10, session_bonus: 0, total: 35 })
+    expect(s).toMatchObject({ minutes: 25, bonus: 10, session_bonus: 0, total: 35, worms: 25 })
   })
 
   it('nothing for no focus', () => {

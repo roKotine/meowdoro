@@ -5,9 +5,11 @@
  * - +5 bonus coins for every 10 focused minutes, counted across the cycle.
  * - Session bonus: 3 sessions completed = bonus x3, 2 sessions = bonus x2.
  *   (Shown as its own line: the extra on top of the plain bonus.)
+ * - Wiggly Worms (fishing bait): 1 per focused minute, x2 for 2 completed
+ *   sessions, x3 for 3.
  *
  * NOTE: The server calculates the real reward (private.cycle_reward in
- * supabase/migrations/006_focus_cycles.sql). This copy is for display only
+ * supabase/migrations/009_bait.sql). This copy is for display only
  * and must match it.
  */
 
@@ -26,6 +28,8 @@ export interface FocusSummary {
   session_bonus: number
   total: number
   xp: number
+  /** Fishing bait: minutes x session multiplier. */
+  worms: number
 }
 
 export function sessionMultiplier(sessionsCompleted: number): number {
@@ -50,5 +54,6 @@ export function focusSummary(focusedMs: number, sessionsCompleted: number): Focu
     session_bonus: bonus * (mult - 1),
     total: minutes + bonus * mult,
     xp: minutes,
+    worms: minutes * mult,
   }
 }

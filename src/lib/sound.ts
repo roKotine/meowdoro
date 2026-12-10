@@ -15,13 +15,20 @@ export const SOUNDS = {
   'box-open': 'the box pops open when the reel stops',
   'level-up': 'your cat reaches a new level',
   'session-complete': 'a focus session finishes, and a break runs out',
+  'fish-hooked': 'a fish bites (the ! appears)',
+  reeling: 'loops while the fish is inside the catch zone',
+  'fish-caught': 'you land a fish',
+  // Optional extras - silent until a file is added.
+  cast: 'the line is cast',
+  'fish-escaped': 'the fish gets away',
+  'fish-sold': 'fish sold for MeowCoins',
 } as const
 
 export type SoundName = keyof typeof SOUNDS
 
 const EXTENSIONS = ['mp3', 'ogg', 'wav']
 const MUTE_KEY = 'meowdoro:muted'
-const VOLUME: Partial<Record<SoundName, number>> = { 'reel-tick': 0.5 }
+const VOLUME: Partial<Record<SoundName, number>> = { 'reel-tick': 0.5, reeling: 0.6 }
 
 let ctx: AudioContext | null = null
 const buffers = new Map<SoundName, AudioBuffer | null>()
@@ -68,6 +75,34 @@ export function playSound(name: SoundName) {
   gain.gain.value = VOLUME[name] ?? 1
   src.connect(gain).connect(ac.destination)
   src.start()
+}
+
+/**
+ * Start a looping sound (e.g. reeling). Returns a stop function.
+ * Safe to call when the file is missing or sound is muted.
+ */
+export function playLoop(name: SoundName): () => void {
+  const buffer = buffers.get(name)
+  if (muted || !buffer) return () => {}
+  const ac = audio()
+  if (ac.state === 'suspended') void ac.resume()
+  const src = ac.createBufferSource()
+  src.buffer = buffer
+  src.loop = true
+  const gain = ac.createGain()
+  gain.gain.value = VOLUME[name] ?? 1
+  src.connect(gain).connect(ac.destination)
+  src.start()
+  let stopped = false
+  return () => {
+    if (stopped) return
+    stopped = true
+    try {
+      src.stop()
+    } catch {
+      // already stopped
+    }
+  }
 }
 
 export const isMuted = () => muted

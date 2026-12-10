@@ -1,6 +1,7 @@
 import { useEffect, useRef, type ReactNode } from 'react'
 import { CoinIcon } from '../../components/CoinIcon'
 import { SessionBalls } from '../../components/SessionBalls'
+import { WormIcon } from '../../components/WormIcon'
 import { sessionMultiplier, type FocusSummary } from '../../core/rewards'
 
 const formatMinutes = (m: number) => (m >= 60 ? `${Math.floor(m / 60)}H ${m % 60}M` : `${m} MIN`)
@@ -44,6 +45,12 @@ export function FocusSummaryDialog({
             <Row label="TOTAL MEOWCOINS" coins={summary.total} big />
           </div>
           <div className="text-muted text-right text-[10px]">+{summary.xp} XP</div>
+          <div className="border-line mt-1 border-t-3 pt-2">
+            <Row label={mult > 1 ? `WIGGLY WORMS (x${mult})` : 'WIGGLY WORMS'}>
+              <WormIcon />
+              <span>{(summary.worms ?? 0).toLocaleString()}</span>
+            </Row>
+          </div>
         </dl>
 
         <button

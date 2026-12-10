@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { loadJson, saveJson } from '../../lib/localSave'
 import { api, type ServerCycle } from '../../lib/api'
+import type { FocusSummary } from '../../core/rewards'
 import { playSound } from '../../lib/sound'
 import { cycleLengthMs, focusedMsAt, phaseAt, sessionsCompletedAt, type Phase } from '../../core/focusCycle'
 import {
@@ -16,8 +17,8 @@ import {
 import { cycleToTimer, planOf } from './cycleToTimer'
 
 interface Options {
-  /** Called after a cycle's reward has been claimed (paid out). */
-  onFocusEnded: () => void
+  /** Called after a cycle's reward has been claimed (paid out), with what was paid. */
+  onFocusEnded: (claimed: FocusSummary | null) => void
 }
 
 /**
@@ -140,9 +141,9 @@ export function usePomodoro({ onFocusEnded }: Options) {
 
   const claim = useCallback(() => {
     void run(async () => {
-      await api.claimFocusCycle()
+      const claimed = await api.claimFocusCycle()
       apply(null)
-      endedRef.current()
+      endedRef.current(claimed)
     })
   }, [run, apply])
 

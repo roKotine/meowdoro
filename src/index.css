@@ -291,3 +291,65 @@ body {
   image-rendering: pixelated;
 }
 .pixel-range:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* =============================================================================
+   FISHING
+   Scene animations move in whole scene pixels: --px is one pixel of the
+   256x144 background at the current size.
+   ============================================================================= */
+/* The bite "!": hops and shakes side to side. */
+.bite-shake { animation: bite-shake 0.4s steps(1, end) infinite; transform-origin: 50% 100%; }
+@keyframes bite-shake {
+  0%   { transform: translate(0, 0) rotate(0deg) scale(1); }
+  12%  { transform: translate(calc(var(--px) * -1), calc(var(--px) * -1)) rotate(-14deg) scale(1.15); }
+  25%  { transform: translate(var(--px), calc(var(--px) * -2)) rotate(14deg) scale(1.25); }
+  37%  { transform: translate(calc(var(--px) * -1), calc(var(--px) * -2)) rotate(-14deg) scale(1.15); }
+  50%  { transform: translate(var(--px), calc(var(--px) * -1)) rotate(14deg) scale(1); }
+  62%  { transform: translate(0, 0) rotate(-8deg) scale(1.1); }
+  75%  { transform: translate(0, calc(var(--px) * -1)) rotate(8deg) scale(1.2); }
+  87%  { transform: translate(0, 0) rotate(0deg) scale(1.1); }
+}
+
+.break-warn-blink { animation: warn-blink 0.5s steps(1, end) infinite; }
+@keyframes warn-blink { 50% { opacity: 0; } }
+
+/* "+12 COINS" / "+5 XP": floats up and fades out. */
+.gain-float { animation: gain-float 1.6s ease-out forwards; }
+@keyframes gain-float {
+  0%   { transform: translateY(6px); opacity: 0; }
+  12%  { transform: translateY(0); opacity: 1; }
+  70%  { opacity: 1; }
+  100% { transform: translateY(-28px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .gain-float { animation-duration: 2.2s; animation-timing-function: steps(1, end); }
+}
+
+.ripple { animation: ripple 0.9s steps(4, end) infinite; }
+.ripple-once { animation: ripple 0.9s steps(4, end) 1 forwards; }
+@keyframes ripple {
+  from { transform: translate(-50%, -50%) scale(0.4); opacity: 1; }
+  to { transform: translate(-50%, -50%) scale(1.8); opacity: 0; }
+}
+
+/* The cat shakes a little while fighting a fish. */
+.rod-tug { animation: rod-tug 0.2s steps(1, end) infinite; }
+@keyframes rod-tug {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(var(--px), 0); }
+}
+
+/* Shiny fish: golden glow + twinkling pixel sparkles. */
+.shiny-glow { filter: drop-shadow(0 0 2px #ffe066) drop-shadow(0 0 6px rgb(255 216 74 / 0.6)); }
+.sparkle {
+  background: url("data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 5 5' shape-rendering='crispEdges'><rect x='2' y='0' width='1' height='5' fill='%23ffd84a'/><rect x='0' y='2' width='5' height='1' fill='%23ffd84a'/><rect x='2' y='0' width='1' height='1' fill='%23fff3a0'/><rect x='2' y='4' width='1' height='1' fill='%23fff3a0'/><rect x='0' y='2' width='1' height='1' fill='%23fff3a0'/><rect x='4' y='2' width='1' height='1' fill='%23fff3a0'/><rect x='2' y='2' width='1' height='1' fill='%23ffffff'/></svg>") center / 100% 100% no-repeat;
+  image-rendering: pixelated;
+  animation: sparkle 1.8s steps(6, end) infinite;
+  transform: scale(0);
+}
+@keyframes sparkle {
+  0% { transform: scale(0); }
+  20% { transform: scale(1); }
+  40% { transform: scale(0.4); }
+  50%, 100% { transform: scale(0); }
+}

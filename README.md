@@ -60,4 +60,5 @@ live in the `items` table (edit them in Supabase, no code change needed);
 
 - Font **BoldPixels** by YukiPixels - [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (https://linktr.ee/yukipixels)
 - Font **Chibi Mono** by SpicyGame Studios - [CC0](https://creativecommons.org/public-domain/cc0/) (https://spicygame.itch.io/fonts)
-- Lofi music by Avanti, Aventure, Lukrembo, massobeats and Moavii (see song titles in the player)
+- Lofi music by Avanti, Aventure, Lukrembo, massobeats and Moavii (see song titles in the player) - source: https://freetouse.com/music
+- Icons from **Icons Essential** by Crusenho - [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) (https://crusenho.itch.io)

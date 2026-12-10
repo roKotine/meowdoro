@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import { usePomodoro } from '../features/timer/usePomodoro'
 import { FocusSummaryDialog } from '../features/timer/FocusSummaryDialog'
+import { WormIcon } from './WormIcon'
 import { BONUS_COINS, BONUS_EVERY_MINUTES, focusSummary, SESSIONS_PER_CYCLE } from '../core/rewards'
 import {
   BREAK_MAX_MINUTES,
@@ -88,7 +89,9 @@ export function TimerCard({ pomo, clockSkin }: { pomo: Pomodoro; clockSkin: Cloc
                   <span>EARNED</span>
                   <CoinIcon />
                   <b>{earned.coins + earned.bonus}</b>
-                  <span>· {earned.xp} XP</span>
+                  <span>· {earned.xp} XP ·</span>
+                  <WormIcon />
+                  <b>{earned.worms}</b>
                 </>
               )}
             </div>
