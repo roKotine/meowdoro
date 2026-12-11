@@ -22,6 +22,21 @@ export function ItemIcon({
   effect?: UnusualEffect | null
   size?: number
 }) {
+  // Backgrounds (128x80) fill the width of the square, centred.
+  if (item.category === 'background') {
+    return (
+      <div className="relative flex shrink-0 items-center justify-center" style={{ width: size, height: size }}>
+        <img
+          src={spriteUrl(item.sprite)}
+          alt={item.name}
+          draggable={false}
+          className="pixelated w-full select-none"
+          style={{ aspectRatio: '8 / 5' }}
+        />
+      </div>
+    )
+  }
+
   const isCosmetic = COSMETIC.has(item.category)
   const isWings = item.category === 'wings'
 

@@ -65,7 +65,7 @@ const EXTRA_SPRITES = [
   ...['Fishing_bg', 'Bobber', 'BobberDipped', 'Bite', 'reel_bar', 'fish_icon_in_bar', 'catch_zone_9x30', 'branch_rod_64x64',
     'bait_jar', 'Wiggly_Worm', 'fish_diary_icon', 'fishing_tab_icon', 'Locked'].map((n) => `fishing/${n}.png`),
   ...['Add', 'Checkbox_Empty', 'Checkbox_ticked', 'Trash_Can'].map((n) => `todo/${n}.png`),
-  ...['Option', 'Sleep', 'SpeakerMute', 'SpeakerOn', 'Sun', 'ball-current', 'ball-done', 'ball-empty'].map((n) => `ui/${n}.png`),
+  ...['Option', 'Sleep', 'SpeakerMute', 'SpeakerOn', 'Sun', 'PaintBrush', 'ball-current', 'ball-done', 'ball-empty'].map((n) => `ui/${n}.png`),
 ]
 
 /** Current tab lives in the URL hash (#shop) so a refresh stays on the same page. */
@@ -102,7 +102,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   const dataLoaded = (profile !== null && (catalog.items.length > 0 || catalog.error !== null)) || error !== null
   const lookImagesReady = useImagesReady(
     dataLoaded
-      ? [catBody, ...Object.values(look.cosmetics), skins.clock.sprite, skins.xpBar.frame, skins.xpBar.fill, ...HOME_SPRITES].map(
+      ? [catBody, ...Object.values(look.cosmetics), ...(look.background ? [look.background] : []), skins.clock.sprite, skins.xpBar.frame, skins.xpBar.fill, ...HOME_SPRITES].map(
           spriteUrl,
         )
       : [],

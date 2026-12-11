@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from 'react'
 import { AnalogClock } from '../../components/AnalogClock'
 import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
+import { CatStage } from '../../components/CatStage'
 import { XpBar } from '../../components/XpBar'
 import { levelFromTotalXp } from '../../core/progression'
 import { BASE_CLOCK, BASE_XP_BAR, clockSkin, xpBarSkin } from '../../core/skins'
@@ -18,6 +19,7 @@ import {
 } from '../../lib/api'
 import { BASE_CAT, breedSprite } from '../shop/breeds'
 import type { Catalog } from '../shop/useCatalog'
+import { BackgroundPicker } from './BackgroundPicker'
 import { CaseOpening } from './CaseOpening'
 
 interface Props {
@@ -33,6 +35,7 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [openingBox, setOpeningBox] = useState<{ box: CatalogItem; owned: number } | null>(null)
+  const [pickingBg, setPickingBg] = useState(false)
   const [sort, setSortState] = useState<CosmeticSort>(() => (loadJson('cosmeticSort', { v: 'rarity' }).v === 'new' ? 'new' : 'rarity'))
   const setSort = (v: CosmeticSort) => {
     setSortState(v)
@@ -44,6 +47,8 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
     .map((entry) => ({ entry, item: find(entry.item_id) }))
     .filter((x): x is { entry: InventoryEntry; item: CatalogItem } => !!x.item)
   const look = buildLook(equipped, catalog.items)
+  const wornBg = equipped.find((e) => e.slot === 'background')?.item_id ?? null
+  const newBackgrounds = owned.filter((x) => x.item.category === 'background' && !x.entry.equipped_once).length
 
   async function act(key: string, fn: () => Promise<unknown>) {
     setBusyKey(key)
@@ -101,18 +106,37 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
   }
 
   return (
-    <div className="grid items-start gap-4 lg:grid-cols-[18rem_minmax(0,1fr)]">
+    <div className="grid items-start gap-4 lg:grid-cols-[20rem_minmax(0,1fr)]">
       {/* Outfit preview */}
       <section className="pixel-box flex flex-col gap-3 p-4 lg:sticky lg:top-4" aria-label="Current outfit">
         <h2 className="font-pixel text-xs">YOUR CAT</h2>
-        <div className="cat-stage pixel-inset flex justify-center py-4">
-          <CatAvatar
-            body={breedSprite(profile?.equipped_breed, catalog.items)}
-            equipped={look.cosmetics}
-            effects={look.effects}
-            scale={3}
-          />
-        </div>
+        <CatStage
+          background={look.background}
+          className="pixel-inset aspect-[8/5] w-full"
+          overlay={
+            <button
+              onClick={() => setPickingBg(true)}
+              className="pixel-btn absolute right-1.5 bottom-1.5 p-1"
+              aria-label="Change background"
+              title="Change background"
+              aria-haspopup="dialog"
+            >
+              <img src={spriteUrl('ui/PaintBrush.png')} alt="" className="pixelated size-5" />
+              {newBackgrounds > 0 && (
+                <span className="absolute -top-1.5 -right-1.5 size-3 rounded-full border-2" style={{ background: '#e53935', borderColor: 'var(--line)' }} />
+              )}
+            </button>
+          }
+        >
+          {(scale) => (
+            <CatAvatar
+              body={breedSprite(profile?.equipped_breed, catalog.items)}
+              equipped={look.cosmetics}
+              effects={look.effects}
+              scale={scale}
+            />
+          )}
+        </CatStage>
         <ul className="flex flex-col gap-1 text-[10px]">
           {COSMETIC_SLOTS.map(({ slot, label }) => {
             const e = equipped.find((x) => x.slot === slot)
@@ -126,6 +150,10 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
               </li>
             )
           })}
+          <li className="flex justify-between gap-2">
+            <span className="text-muted">BACKGROUND</span>
+            <span className="truncate text-right font-bold">{wornBg ? (find(wornBg)?.name.toUpperCase() ?? '-') : 'EMPTY'}</span>
+          </li>
         </ul>
       </section>
 
@@ -248,6 +276,16 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
         })}
       </section>
 
+      {pickingBg && (
+        <BackgroundPicker
+          owned={owned}
+          worn={wornBg}
+          busyId={busyKey?.startsWith('bg:') ? (busyKey === 'bg:' ? null : busyKey.slice(3)) : undefined}
+          onPick={(id) => void act(`bg:${id ?? ''}`, () => api.equipCosmetic('background', id))}
+          onClose={() => setPickingBg(false)}
+        />
+      )}
+
       {openingBox && (
         <CaseOpening
           box={openingBox.box}
@@ -264,7 +302,7 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
 type CosmeticSort = 'rarity' | 'new'
 type Owned = { entry: InventoryEntry; item: CatalogItem }
 
-const RARITY_RANK: Record<string, number> = { common: 1, rare: 2, ultra: 3, epic: 4, legendary: 5 }
+const RARITY_RANK: Record<string, number> = { common: 1, rare: 2, ultra: 3, epic: 4, legendary: 5, bg_colour: 1, bg_art: 2, bg_animated: 3 }
 /** Unusuals first, then legendary down to common, then A-Z. */
 const byRarity = (a: Owned, b: Owned) =>
   Number(!!b.entry.effect) - Number(!!a.entry.effect) ||

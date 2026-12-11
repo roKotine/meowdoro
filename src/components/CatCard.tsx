@@ -3,6 +3,7 @@ import type { XpBarSkin } from '../core/skins'
 import { levelFromTotalXp, MAX_LEVEL } from '../core/progression'
 import type { Profile } from '../lib/api'
 import { CatAvatar } from './CatAvatar'
+import { CatStage } from './CatStage'
 import { CoinIcon } from './CoinIcon'
 import { XpBar } from './XpBar'
 
@@ -43,18 +44,23 @@ export function CatCard({ profile, catSprite, look, error, studying, xpBarSkin, 
         </div>
       </div>
 
-      {/* Cat stage */}
-      <div className="cat-stage flex min-h-64 flex-1 flex-col items-center justify-center gap-3 p-6">
-        <CatAvatar
-          body={catSprite}
-          equipped={look.cosmetics}
-          effects={look.effects}
-          scale={4}
-          levelUpAt={levelUpAt}
-          className={studying ? 'animate-bob' : ''}
-        />
-        {error && <p className="text-danger text-center text-xs">{error}</p>}
-      </div>
+      {/* Cat stage, with the player's background */}
+      <CatStage
+        background={look.background}
+        className="aspect-[8/5] max-h-96 min-h-56 w-full flex-1"
+        overlay={error && <p className="text-danger absolute inset-x-0 bottom-2 text-center text-xs">{error}</p>}
+      >
+        {(scale) => (
+          <CatAvatar
+            body={catSprite}
+            equipped={look.cosmetics}
+            effects={look.effects}
+            scale={scale}
+            levelUpAt={levelUpAt}
+            className={studying ? 'animate-bob' : ''}
+          />
+        )}
+      </CatStage>
 
       {/* Level + XP bar */}
       <div className="bg-panel-alt border-line border-t-3 px-2 pt-2 pb-3">

@@ -36,6 +36,9 @@ export const RARITY_COLORS: Record<Rarity | 'unusual', string> = {
   ultra: '#9b5de5', // purple
   epic: '#ff5fb0', // pink
   legendary: '#f5b700', // gold
+  bg_colour: '#4caf50', // green
+  bg_art: '#3b82f6', // blue
+  bg_animated: '#ff5fb0', // pink
   unusual: '#e53935', // red
 }
 
@@ -45,6 +48,9 @@ export const RARITY_LABELS: Record<Rarity, string> = {
   ultra: 'ULTRA',
   epic: 'EPIC',
   legendary: 'LEGENDARY',
+  bg_colour: 'STATIC COLOUR',
+  bg_art: 'STATIC ART',
+  bg_animated: 'ANIMATED',
 }
 
 export const EFFECT_LABELS: Record<UnusualEffect, string> = {
@@ -63,20 +69,27 @@ export interface Look {
   cosmetics: Partial<Record<CosmeticSlot, string>>
   /** Unusual effects currently worn (no duplicates). */
   effects: UnusualEffect[]
+  /** Background sprite behind the cat (Home + inventory only), or null. */
+  background: string | null
 }
 
 /** Turns the equipped rows into sprites + effects for the cat avatar. */
 export function buildLook(equipped: EquippedEntry[], catalog: CatalogItem[]): Look {
   const cosmetics: Look['cosmetics'] = {}
   const effects = new Set<UnusualEffect>()
+  let background: string | null = null
   for (const e of equipped) {
     if (e.slot === 'clock' || e.slot === 'xp_bar') continue
     const item = catalog.find((i) => i.id === e.item_id)
     if (!item) continue
+    if (e.slot === 'background') {
+      background = item.sprite
+      continue
+    }
     cosmetics[e.slot] = item.sprite
     if (e.effect) effects.add(e.effect)
   }
-  return { cosmetics, effects: [...effects] }
+  return { cosmetics, effects: [...effects], background }
 }
 
 /** Picks a rarity using percentage weights. rng() must return [0, 1). */

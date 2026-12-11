@@ -74,6 +74,14 @@ describe('buildLook', () => {
     )
     expect(look.cosmetics).toEqual({ hat: 'x/hat_chef.png', wings: 'x/wings_demon.png' })
     expect(look.effects).toEqual(['shadow_ball'])
+    expect(look.background).toBeNull()
+  })
+
+  it('keeps the background apart from the cat layers', () => {
+    const bg = item('bg_sky_polka', 'background', 'bg_colour')
+    const look = buildLook([{ slot: 'background', item_id: 'bg_sky_polka', effect: '' }], [...pool, bg])
+    expect(look.background).toBe('x/bg_sky_polka.png')
+    expect(look.cosmetics).toEqual({})
   })
 })
 

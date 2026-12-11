@@ -235,6 +235,8 @@ export function CaseOpening({ box, catalog, owned, onChanged, onClose }: Props) 
                 </>
               ) : result.effect ? (
                 'ADDED TO YOUR INVENTORY. WEAR IT TO SHOW OFF THE EFFECT!'
+              ) : wonItem.category === 'background' ? (
+                'NEW! EQUIP IT WITH THE PAINTBRUSH NEXT TO YOUR CAT.'
               ) : (
                 'NEW! ADDED TO YOUR INVENTORY.'
               )}

@@ -22,9 +22,11 @@ export interface Profile {
 export type CosmeticSlot = 'hat' | 'eyes' | 'face' | 'neck' | 'body' | 'wings'
 /** Skins for the timer clock and the XP bar (bought once, one of each worn). */
 export type SkinSlot = 'clock' | 'xp_bar'
-export type EquipSlot = CosmeticSlot | SkinSlot
+export type EquipSlot = CosmeticSlot | SkinSlot | 'background'
 export type ItemCategory = 'breed' | 'box' | CosmeticSlot | SkinSlot | 'background' | 'title'
-export type Rarity = 'common' | 'rare' | 'ultra' | 'epic' | 'legendary'
+export type Rarity = 'common' | 'rare' | 'ultra' | 'epic' | 'legendary' | BgRarity
+/** Background rarities (Alpha BG Box). */
+export type BgRarity = 'bg_colour' | 'bg_art' | 'bg_animated'
 /** Unusual effects. '' in the database = a normal (non-Unusual) item. */
 export type UnusualEffect = 'flaming' | 'shadow_ball'
 

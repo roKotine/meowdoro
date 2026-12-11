@@ -239,6 +239,9 @@ function BoxOdds({ box, catalog, onClose }: { box: CatalogItem; catalog: Catalog
   useEffect(() => closeRef.current?.focus(), [])
   // Rarest first, so the exciting stuff is at the top.
   const rarities = [...gacha.rarities].reverse()
+  // Only the rarities this box can drop (for the duplicates line).
+  const boxRarities = gacha.rarities.filter((r) => contents.some((i) => i.rarity === r.id))
+  const hasUnusual = !!info && info.unusual_chance > 0
 
   return (
     <div
@@ -295,7 +298,7 @@ function BoxOdds({ box, catalog, onClose }: { box: CatalogItem; catalog: Catalog
             )
           })}
 
-          {info && (
+          {hasUnusual && info && (
             <div style={{ color: RARITY_COLORS.unusual }} className="font-bold">
               ★ ANY ITEM: {+(info.unusual_chance * 100).toFixed(3)}% CHANCE TO BE UNUSUAL (
               {Object.values(EFFECT_LABELS).join(' OR ')})
@@ -303,7 +306,7 @@ function BoxOdds({ box, catalog, onClose }: { box: CatalogItem; catalog: Catalog
           )}
           <div className="text-muted">
             DUPLICATES BECOME MEOWCOINS:{' '}
-            {gacha.rarities.map((r) => `${RARITY_LABELS[r.id]} ${r.duplicate_coins}`).join(' · ')}. UNUSUALS ALWAYS STACK.
+            {boxRarities.map((r) => `${RARITY_LABELS[r.id]} ${r.duplicate_coins}`).join(' · ')}.{hasUnusual && ' UNUSUALS ALWAYS STACK.'}
           </div>
         </div>
       </div>
