@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { BreakEndingBanner } from './components/BreakEndingBanner'
 import { CatCard } from './components/CatCard'
 import { GainText } from './components/GainText'
+import { loadLevelUpGif } from './components/LevelUpEffect'
 import { TimerCard } from './components/TimerCard'
 import { TopBar, type Tab } from './components/TopBar'
 import { LoginPage } from './features/auth/LoginPage'
@@ -130,11 +131,19 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
   // Level-up sound: only when the level rises while you're here, not on load.
   const level = profile ? levelFromTotalXp(profile.total_xp).level : null
   const lastLevel = useRef<number | null>(null)
+  // When the level last went up (ms): the cat plays the level-up effect.
+  const [levelUpAt, setLevelUpAt] = useState<number | null>(null)
   useEffect(() => {
     if (level === null) return
-    if (lastLevel.current !== null && level > lastLevel.current) playSound('level-up')
+    if (lastLevel.current !== null && level > lastLevel.current) {
+      playSound('level-up')
+      setLevelUpAt(Date.now())
+    }
     lastLevel.current = level
   }, [level])
+  useEffect(() => {
+    void loadLevelUpGif().catch(() => {})
+  }, [])
 
   // Focus time started (or the break ended): back to HOME. Leaving the fishing
   // tab reels the line in, and the server gives the worm back.
@@ -194,6 +203,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
         <main>
           <FishingPage
             profile={profile}
+            levelUpAt={levelUpAt}
             catBody={catBody}
             look={look}
             onChanged={refresh}
@@ -211,6 +221,7 @@ function Home({ userId, theme, onToggleTheme }: HomeProps) {
           <div className="flex flex-col gap-4">
             <CatCard
               profile={profile}
+              levelUpAt={levelUpAt}
               catSprite={catBody}
               look={look}
               error={error}

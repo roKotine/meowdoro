@@ -1,10 +1,11 @@
-import { useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { AnalogClock } from '../../components/AnalogClock'
 import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
 import { XpBar } from '../../components/XpBar'
 import { levelFromTotalXp } from '../../core/progression'
 import { clockSkin, xpBarSkin } from '../../core/skins'
 import { CoinIcon } from '../../components/CoinIcon'
+import { ItemIcon } from '../../components/ItemIcon'
 import { EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
 import { api, type CatalogItem, type InventoryEntry, type Profile } from '../../lib/api'
 import { SHOP_CATEGORIES } from './breeds'
@@ -205,10 +206,10 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
                     {isBox && (
                       <button
                         className="text-muted text-[10px] underline"
-                        onClick={() => setOddsOpen(oddsOpen === item.id ? null : item.id)}
-                        aria-expanded={oddsOpen === item.id}
+                        onClick={() => setOddsOpen(item.id)}
+                        aria-haspopup="dialog"
                       >
-                        {oddsOpen === item.id ? 'HIDE ODDS' : 'ODDS & CONTENTS'}
+                        ODDS & CONTENTS
                       </button>
                     )}
                   </div>
@@ -216,9 +217,9 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
               })}
             </div>
 
-            {/* Odds disclosure for the opened box */}
+            {/* Odds & contents window for the chosen box */}
             {items.map((item) =>
-              oddsOpen === item.id ? <BoxOdds key={item.id} box={item} catalog={catalog} /> : null,
+              oddsOpen === item.id ? <BoxOdds key={item.id} box={item} catalog={catalog} onClose={() => setOddsOpen(null)} /> : null,
             )}
           </div>
         )
@@ -229,38 +230,82 @@ export function ShopPage({ profile, inventory, catalog, onChanged, onGoToInvento
   )
 }
 
-/** Clear probability disclosure: chance per rarity + what's inside. */
-function BoxOdds({ box, catalog }: { box: CatalogItem; catalog: Catalog }) {
+/** Clear probability disclosure: chance per rarity, and a picture of everything inside. */
+function BoxOdds({ box, catalog, onClose }: { box: CatalogItem; catalog: Catalog; onClose: () => void }) {
   const { gacha, items } = catalog
   const info = gacha.boxes.find((b) => b.item_id === box.id)
   const contents = items.filter((i) => gacha.drops.some((d) => d.box_id === box.id && d.item_id === i.id))
+  const closeRef = useRef<HTMLButtonElement>(null)
+  useEffect(() => closeRef.current?.focus(), [])
+  // Rarest first, so the exciting stuff is at the top.
+  const rarities = [...gacha.rarities].reverse()
 
   return (
-    <div className="pixel-inset mt-3 flex flex-col gap-3 p-3 text-[10px]">
-      <div className="font-pixel text-[10px]">{box.name.toUpperCase()} - ODDS</div>
-      {gacha.rarities.map((r) => {
-        const odd = gacha.odds.find((o) => o.box_id === box.id && o.rarity === r.id)
-        const inRarity = contents.filter((i) => i.rarity === r.id)
-        if (!odd || inRarity.length === 0) return null
-        return (
-          <div key={r.id}>
-            <div className="flex justify-between font-bold" style={{ color: RARITY_COLORS[r.id] }}>
-              <span>{RARITY_LABELS[r.id]}</span>
-              <span>{odd.chance}%</span>
-            </div>
-            <div className="text-muted mt-0.5">{inRarity.map((i) => i.name.toUpperCase()).join(' · ')}</div>
-          </div>
-        )
-      })}
-      {info && (
-        <div style={{ color: RARITY_COLORS.unusual }} className="font-bold">
-          ★ ANY ITEM: {+(info.unusual_chance * 100).toFixed(3)}% CHANCE TO BE UNUSUAL (
-          {Object.values(EFFECT_LABELS).join(' OR ')})
+    <div
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-3"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="odds-title"
+      onKeyDown={(e) => e.key === 'Escape' && onClose()}
+      onClick={(e) => e.target === e.currentTarget && onClose()}
+    >
+      <div className="pixel-box flex max-h-[90dvh] w-full max-w-2xl flex-col gap-3 p-4">
+        <div className="border-line flex items-center justify-between gap-2 border-b-3 pb-3">
+          <h2 id="odds-title" className="font-pixel flex items-center gap-2 text-sm">
+            <img src={spriteUrl(box.sprite)} alt="" className="pixelated size-8" />
+            {box.name.toUpperCase()}: ODDS & CONTENTS
+          </h2>
+          <button ref={closeRef} onClick={onClose} className="pixel-btn px-3 py-1 text-[11px]" aria-label="Close odds">
+            X
+          </button>
         </div>
-      )}
-      <div className="text-muted">
-        DUPLICATES BECOME MEOWCOINS:{' '}
-        {gacha.rarities.map((r) => `${RARITY_LABELS[r.id]} ${r.duplicate_coins}`).join(' · ')}. UNUSUALS ALWAYS STACK.
+
+        <div className="-mr-2 flex flex-col gap-4 overflow-y-auto pr-2 text-[10px]">
+          {rarities.map((r) => {
+            const odd = gacha.odds.find((o) => o.box_id === box.id && o.rarity === r.id)
+            const inRarity = contents.filter((i) => i.rarity === r.id)
+            if (!odd || inRarity.length === 0) return null
+            const each = +(odd.chance / inRarity.length).toFixed(2)
+            return (
+              <section key={r.id} aria-label={`${RARITY_LABELS[r.id]} ${odd.chance}%`}>
+                <div
+                  className="border-line mb-2 flex items-baseline justify-between gap-2 border-b-2 pb-1"
+                  style={{ color: RARITY_COLORS[r.id] }}
+                >
+                  <span className="font-pixel text-xs">{RARITY_LABELS[r.id]}</span>
+                  <span className="font-bold">
+                    {odd.chance}% <span className="text-muted font-normal">({each}% EACH)</span>
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
+                  {inRarity.map((i) => (
+                    <div
+                      key={i.id}
+                      className="bg-panel-alt flex flex-col items-center gap-1 rounded-[3px] border-3 p-1.5 text-center"
+                      style={{ borderColor: RARITY_COLORS[r.id] }}
+                    >
+                      <div className="bg-inset rounded-[2px]">
+                        <ItemIcon item={i} size={64} />
+                      </div>
+                      <span className="text-[9px] leading-tight font-bold">{i.name.toUpperCase()}</span>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            )
+          })}
+
+          {info && (
+            <div style={{ color: RARITY_COLORS.unusual }} className="font-bold">
+              ★ ANY ITEM: {+(info.unusual_chance * 100).toFixed(3)}% CHANCE TO BE UNUSUAL (
+              {Object.values(EFFECT_LABELS).join(' OR ')})
+            </div>
+          )}
+          <div className="text-muted">
+            DUPLICATES BECOME MEOWCOINS:{' '}
+            {gacha.rarities.map((r) => `${RARITY_LABELS[r.id]} ${r.duplicate_coins}`).join(' · ')}. UNUSUALS ALWAYS STACK.
+          </div>
+        </div>
       </div>
     </div>
   )

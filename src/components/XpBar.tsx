@@ -1,4 +1,5 @@
 import { BASE_XP_BAR, type XpBarSkin } from '../core/skins'
+import { levelColor, levelTextColor } from '../core/progression'
 import { spriteUrl } from './CatAvatar'
 
 /**
@@ -16,9 +17,23 @@ const SPRITE_W = 320
 const SPRITE_H = 80
 const TRACK_START_X = 74 // first pixel of the fill
 const TRACK_LENGTH = 160 // fill spans x 74-233
-const LEVEL_BOX = { x: 243, y: 31, w: 60, h: 21 } // inside of the right-hand box
+// The opening of the right-hand box is x 243-302, y 28-51 (top 3 rows are a
+// darker shade). The coloured level box sits 2px inside it on every side.
+const LEVEL_BOX = { x: 245, y: 30, w: 56, h: 20 }
 
 const pct = (value: number, of: number) => `${(value / of) * 100}%`
+
+/** Stepped pixel corners (2px, then 1px) for the coloured level box. */
+const ROUNDED_BOX = (() => {
+  const { w, h } = LEVEL_BOX
+  const pts = [
+    [2, 0], [w - 2, 0], [w - 2, 1], [w - 1, 1], [w - 1, 2], [w, 2],
+    [w, h - 2], [w - 1, h - 2], [w - 1, h - 1], [w - 2, h - 1], [w - 2, h],
+    [2, h], [2, h - 1], [1, h - 1], [1, h - 2], [0, h - 2],
+    [0, 2], [1, 2], [1, 1], [2, 1],
+  ]
+  return `polygon(${pts.map(([x, y]) => `${pct(x, w)} ${pct(y, h)}`).join(', ')})`
+})()
 
 interface Props {
   level: number
@@ -30,6 +45,7 @@ interface Props {
 
 export function XpBar({ level, progress, label, skin = BASE_XP_BAR }: Props) {
   const text = `LV. ${level}`
+  const fg = levelTextColor(level)
   const p = Math.min(1, Math.max(0, progress))
   const fillEndX = TRACK_START_X + TRACK_LENGTH * p
   const hiddenRight = ((SPRITE_W - fillEndX) / SPRITE_W) * 100
@@ -61,8 +77,11 @@ export function XpBar({ level, progress, label, skin = BASE_XP_BAR }: Props) {
           height: pct(LEVEL_BOX.h, SPRITE_H),
           // Scales with the bar; longer text gets smaller so "LV. 100" still fits.
           fontSize: `${Math.min(3.6, 16.5 / text.length)}cqw`,
-          color: '#ffffff',
-          textShadow: '0.3cqw 0.3cqw 0 #000000',
+          // Same colour per level band as the LV chip on the fishing tab.
+          background: levelColor(level),
+          clipPath: ROUNDED_BOX,
+          color: fg,
+          textShadow: fg === '#ffffff' ? '0.3cqw 0.3cqw 0 #000000' : 'none',
         }}
         aria-hidden="true"
       >

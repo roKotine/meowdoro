@@ -6,6 +6,7 @@ import { levelFromTotalXp } from '../../core/progression'
 import { BASE_CLOCK, BASE_XP_BAR, clockSkin, xpBarSkin } from '../../core/skins'
 import { ItemIcon } from '../../components/ItemIcon'
 import { borderColor, buildLook, COSMETIC_SLOTS, EFFECT_LABELS, RARITY_COLORS, RARITY_LABELS } from '../../core/cosmetics'
+import { loadJson, saveJson } from '../../lib/localSave'
 import {
   api,
   type CatalogItem,
@@ -32,6 +33,11 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
   const [busyKey, setBusyKey] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
   const [openingBox, setOpeningBox] = useState<{ box: CatalogItem; owned: number } | null>(null)
+  const [sort, setSortState] = useState<CosmeticSort>(() => (loadJson('cosmeticSort', { v: 'rarity' }).v === 'new' ? 'new' : 'rarity'))
+  const setSort = (v: CosmeticSort) => {
+    setSortState(v)
+    saveJson('cosmeticSort', { v })
+  }
 
   const find = (id: string) => catalog.items.find((i) => i.id === id)
   const owned = inventory
@@ -182,9 +188,30 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
         {skinGroup('clock', 'CLOCKS')}
         {skinGroup('xp_bar', 'XP BARS')}
 
-        {/* Cosmetics, one group per type */}
+        {/* Cosmetics, one group per type, sorted by rarity or newest */}
+        <div className="border-line flex flex-wrap items-center justify-between gap-2 border-t-3 pt-4">
+          <h3 className="font-pixel text-xs">CAT COSMETICS</h3>
+          <div className="flex items-center gap-1.5" role="group" aria-label="Sort cosmetics">
+            <span className="text-muted text-[9px]">SORT</span>
+            {(
+              [
+                ['rarity', 'RARITY'],
+                ['new', 'NEWEST'],
+              ] as const
+            ).map(([key, text]) => (
+              <button
+                key={key}
+                onClick={() => setSort(key)}
+                aria-pressed={sort === key}
+                className={`pixel-btn px-2 py-1 text-[9px] ${sort === key ? 'pixel-btn-accent' : ''}`}
+              >
+                {text}
+              </button>
+            ))}
+          </div>
+        </div>
         {COSMETIC_SLOTS.map(({ slot, label }) => {
-          const items = owned.filter((x) => x.item.category === slot)
+          const items = owned.filter((x) => x.item.category === slot).sort(sort === 'new' ? byNewest : byRarity)
           const worn = equipped.find((e) => e.slot === slot)
           return (
             <Group key={slot} label={label}>
@@ -193,7 +220,7 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
                 const key = `${item.id}:${entry.effect}`
                 const isWorn = worn?.item_id === item.id && worn.effect === entry.effect
                 return (
-                  <Card key={key} color={borderColor(item.rarity, entry.effect)}>
+                  <Card key={key} color={borderColor(item.rarity, entry.effect)} isNew={!entry.equipped_once}>
                     <div className="bg-inset mx-auto rounded-[3px]">
                       <ItemIcon item={item} effect={entry.effect || null} size={96} />
                     </div>
@@ -234,6 +261,18 @@ export function InventoryPage({ profile, inventory, equipped, catalog, onChanged
   )
 }
 
+type CosmeticSort = 'rarity' | 'new'
+type Owned = { entry: InventoryEntry; item: CatalogItem }
+
+const RARITY_RANK: Record<string, number> = { common: 1, rare: 2, ultra: 3, epic: 4, legendary: 5 }
+/** Unusuals first, then legendary down to common, then A-Z. */
+const byRarity = (a: Owned, b: Owned) =>
+  Number(!!b.entry.effect) - Number(!!a.entry.effect) ||
+  (RARITY_RANK[b.item.rarity ?? ''] ?? 0) - (RARITY_RANK[a.item.rarity ?? ''] ?? 0) ||
+  a.item.name.localeCompare(b.item.name)
+/** Most recently obtained first. */
+const byNewest = (a: Owned, b: Owned) => b.entry.acquired_at.localeCompare(a.entry.acquired_at) || byRarity(a, b)
+
 function Group({ label, children, wide = false }: { label: string; children: ReactNode; wide?: boolean }) {
   return (
     <div>
@@ -245,12 +284,20 @@ function Group({ label, children, wide = false }: { label: string; children: Rea
   )
 }
 
-function Card({ color, children }: { color: string; children: ReactNode }) {
+function Card({ color, isNew = false, children }: { color: string; isNew?: boolean; children: ReactNode }) {
   return (
     <div
-      className="bg-panel-alt flex flex-col gap-2 rounded-[3px] border-3 border-b-[6px] p-2 shadow-[3px_3px_0_var(--line)]"
+      className="bg-panel-alt relative flex flex-col gap-2 rounded-[3px] border-3 border-b-[6px] p-2 shadow-[3px_3px_0_var(--line)]"
       style={{ borderColor: color }}
     >
+      {isNew && (
+        <span
+          className="font-pixel absolute -top-2 -right-2 z-10 rounded-[2px] border-2 px-1.5 py-0.5 text-[9px] text-white"
+          style={{ background: '#e53935', borderColor: 'var(--line)', textShadow: '1px 1px 0 #1e1b2e' }}
+        >
+          NEW
+        </span>
+      )}
       {children}
     </div>
   )

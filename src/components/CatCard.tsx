@@ -16,10 +16,12 @@ interface Props {
   error: string | null
   studying: boolean
   xpBarSkin: XpBarSkin
+  /** When the player levelled up (ms), for the level-up effect. */
+  levelUpAt: number | null
 }
 
 /** Left card from the wireframe: name | coins, the cat, level + XP bar. */
-export function CatCard({ profile, catSprite, look, error, studying, xpBarSkin }: Props) {
+export function CatCard({ profile, catSprite, look, error, studying, xpBarSkin, levelUpAt }: Props) {
   const info = levelFromTotalXp(profile?.total_xp ?? 0)
   const atMax = info.level >= MAX_LEVEL
   const progress = atMax ? 1 : info.xpIntoLevel / info.xpForThisLevel
@@ -48,6 +50,7 @@ export function CatCard({ profile, catSprite, look, error, studying, xpBarSkin }
           equipped={look.cosmetics}
           effects={look.effects}
           scale={4}
+          levelUpAt={levelUpAt}
           className={studying ? 'animate-bob' : ''}
         />
         {error && <p className="text-danger text-center text-xs">{error}</p>}

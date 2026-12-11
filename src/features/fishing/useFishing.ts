@@ -76,6 +76,8 @@ export function useFishing(onPlayerChanged: () => Promise<void>) {
     showGain,
     refresh,
     sellOne: (id: number) => sell(`fish:${id}`, () => api.sellFish([id])),
+    /** Sell a stack (trash of one kind). key = the row's button. */
+    sellMany: (key: number, ids: number[]) => sell(`fish:${key}`, () => api.sellFish(ids)),
     sellAll: () => sell('all', () => api.sellAllFish()),
     setLocked,
   }

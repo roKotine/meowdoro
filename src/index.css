@@ -3,10 +3,10 @@
 /* =============================================================================
    FONTS
    BoldPixels by YukiPixels (CC BY-SA 4.0) - headings, timer, title.
-   Chibi Mono by SpicyGame Studios (CC0) - everything else.
-   size-adjust scales each font to take about the same space as the old
-   fonts did, which keeps every layout the same. Neither font has a bold
-   version, so the browser's smudgy fake bold is switched off.
+   Quest Square by SpicyGame Studios (CC0) - everything else (easy to read).
+   size-adjust scales each font to about the size the layouts were made for.
+   Neither font has a bold version, so the browser's smudgy fake bold is
+   switched off.
    ============================================================================= */
 @font-face {
   font-family: 'BoldPixels';
@@ -15,17 +15,17 @@
   size-adjust: 175%;
 }
 @font-face {
-  font-family: 'ChibiMono';
-  src: url('./assets/fonts/ChibiMono.woff2') format('woff2');
+  font-family: 'QuestSquare';
+  src: url('./assets/fonts/QuestSquare.ttf') format('truetype');
   font-display: swap;
-  size-adjust: 165%;
+  size-adjust: 175%;
 }
-/* Chibi Mono has no star or long dashes: borrow them from BoldPixels. */
+/* Quest Square has no stars: borrow them from BoldPixels. */
 @font-face {
-  font-family: 'ChibiMono';
+  font-family: 'QuestSquare';
   src: url('./assets/fonts/BoldPixels.woff2') format('woff2');
   font-display: swap;
-  unicode-range: U+2605, U+2212, U+2013;
+  unicode-range: U+2605-2606;
   size-adjust: 120%;
 }
 
@@ -97,7 +97,7 @@
 
 @theme {
   --font-pixel: 'BoldPixels', monospace; /* headings, timer digits, title */
-  --font-body: 'ChibiMono', monospace;   /* everything else */
+  --font-body: 'QuestSquare', monospace; /* everything else */
 
   --animate-bob: bob 1.2s steps(2, jump-none) infinite;
   @keyframes bob {
@@ -308,6 +308,16 @@ body {
   62%  { transform: translate(0, 0) rotate(-8deg) scale(1.1); }
   75%  { transform: translate(0, calc(var(--px) * -1)) rotate(8deg) scale(1.2); }
   87%  { transform: translate(0, 0) rotate(0deg) scale(1.1); }
+}
+
+/* Cat hops when it levels up. */
+.levelup-bounce { animation: levelup-bounce 0.8s ease-out 2; }
+@keyframes levelup-bounce {
+  0%, 100% { transform: translateY(0); }
+  25%      { transform: translateY(-9%) scaleY(1.04); }
+  45%      { transform: translateY(0) scaleY(0.95); }
+  60%      { transform: translateY(-3%); }
+  75%      { transform: translateY(0); }
 }
 
 .break-warn-blink { animation: warn-blink 0.5s steps(1, end) infinite; }

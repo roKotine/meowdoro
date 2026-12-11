@@ -15,7 +15,26 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
   const [confirmAll, setConfirmAll] = useState(false)
 
   const tierRank = (f: CaughtFish) => TIER_ORDER.indexOf(fishById.get(f.fish_id)?.tier ?? 'trash')
-  const sorted = [...bucket].sort((a, b) => {
+
+  // One row per fish; trash of the same kind stacks into one row (x2, x3...).
+  const rows: Row[] = []
+  const trashRows = new Map<string, Row>()
+  for (const f of bucket) {
+    if (fishById.get(f.fish_id)?.tier !== 'trash') {
+      rows.push({ f, ids: [f.id] })
+      continue
+    }
+    const stack = trashRows.get(f.fish_id)
+    if (stack) {
+      stack.ids.push(f.id)
+      if (f.id > stack.f.id) stack.f = f // newest catch decides where it sorts
+    } else {
+      const row = { f, ids: [f.id] }
+      trashRows.set(f.fish_id, row)
+      rows.push(row)
+    }
+  }
+  const sorted = rows.sort(({ f: a }, { f: b }) => {
     if (sort === 'value') return b.price - a.price || b.id - a.id
     if (sort === 'rarity') return Number(b.shiny) - Number(a.shiny) || tierRank(b) - tierRank(a) || b.price - a.price
     return b.id - a.id
@@ -98,9 +117,12 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
       {/* The list */}
       <ul className="-mr-1 flex max-h-[34rem] flex-col gap-2 overflow-y-auto pr-1">
         {sorted.length === 0 && <li className="text-muted py-6 text-center text-[10px]">YOUR BUCKET IS EMPTY. GO CATCH SOMETHING!</li>}
-        {sorted.map((f) => {
+        {sorted.map(({ f, ids }) => {
           const def = fishById.get(f.fish_id)
           if (!def) return null
+          const isTrash = def.tier === 'trash'
+          const count = ids.length
+          const total = f.price * count
           const color = f.shiny ? SHINY_COLOR : TIER_COLORS[def.tier]
           return (
             <li
@@ -112,9 +134,10 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
                 <FishIcon fish={def} shiny={f.shiny} size={64} />
               </div>
               <div className="min-w-0 flex-1">
-                <div className="truncate text-[11px] font-bold">
-                  {f.shiny && <span style={{ color: SHINY_TEXT }}>★ </span>}
-                  {def.name.toUpperCase()}
+                <div className="flex items-center gap-1 text-[11px] font-bold">
+                  {f.shiny && <span style={{ color: SHINY_TEXT }}>★</span>}
+                  <span className="truncate">{def.name.toUpperCase()}</span>
+                  {count > 1 && <span className="bg-screen text-screen-text shrink-0 rounded-[2px] px-1 text-[9px]">x{count}</span>}
                 </div>
                 <div className="text-[9px] font-bold" style={{ color: f.shiny ? SHINY_TEXT : color }}>
                   {f.shiny ? 'SHINY ' : ''}
@@ -126,22 +149,25 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
                   {f.perfect && <PerfectBadge />}
                 </div>
               </div>
-              <LockButton locked={f.locked} name={def.name} onToggle={() => void fishing.setLocked(f.id, !f.locked)} />
+              {/* Trash is worth nothing: no lock */}
+              {!isTrash && (
+                <LockButton locked={f.locked} name={def.name} onToggle={() => void fishing.setLocked(f.id, !f.locked)} />
+              )}
               <button
                 className="pixel-btn flex shrink-0 flex-col items-center gap-0.5 px-2 py-1 text-[9px]"
-                disabled={busy || f.locked}
-                title={f.locked ? 'Unlock it to sell' : undefined}
-                onClick={() => void fishing.sellOne(f.id)}
-                aria-label={`Sell ${def.name} for ${f.price} MeowCoins`}
+                disabled={busy || (!isTrash && f.locked)}
+                title={!isTrash && f.locked ? 'Unlock it to sell' : undefined}
+                onClick={() => void (count > 1 ? fishing.sellMany(f.id, ids) : fishing.sellOne(f.id))}
+                aria-label={`Sell ${count > 1 ? `${count} ` : ''}${def.name} for ${total} MeowCoins`}
               >
                 {selling === `fish:${f.id}` ? (
                   '...'
                 ) : (
                   <>
-                    <span>SELL</span>
+                    <span>{count > 1 ? 'SELL ALL' : 'SELL'}</span>
                     <span className="flex items-center gap-0.5 font-bold">
                       <CoinIcon className="size-3" />
-                      {f.price}
+                      {total}
                     </span>
                   </>
                 )}
@@ -152,6 +178,12 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
       </ul>
     </section>
   )
+}
+
+/** A bucket row: one fish, or a stack of the same trash. */
+interface Row {
+  f: CaughtFish
+  ids: number[]
 }
 
 /** Locked = the lock sprite; unlocked = the same lock, greyed out. */

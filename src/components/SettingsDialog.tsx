@@ -85,7 +85,7 @@ function SettingsDialog({ theme, onToggleTheme, onClose }: { theme: Theme; onTog
           <Credit title="FONTS">
             BOLDPIXELS BY YUKIPIXELS (<Link href="https://creativecommons.org/licenses/by-sa/4.0/">CC BY-SA 4.0</Link>)
             <br />
-            CHIBI MONO BY SPICYGAME STUDIOS (CC0)
+            QUEST SQUARE BY SPICYGAME STUDIOS (CC0)
           </Credit>
           <Credit title="LOFI MUSIC">
             AVANTI, AVENTURE, LUKREMBO, MASSOBEATS AND MOAVII

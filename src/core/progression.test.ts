@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { MAX_LEVEL, levelFromTotalXp, totalXpForLevel, xpToNextLevel } from './progression'
+import { MAX_LEVEL, levelColor, levelFromTotalXp, levelTextColor, totalXpForLevel, xpToNextLevel } from './progression'
 
 describe('progression', () => {
   it('starts at level 1 with 0 XP', () => {
@@ -20,5 +20,20 @@ describe('progression', () => {
     const info = levelFromTotalXp(10_000_000)
     expect(info.level).toBe(MAX_LEVEL)
     expect(info.xpForThisLevel).toBe(0)
+  })
+})
+
+describe('levelColor', () => {
+  it('uses one colour per band of 10 levels, and a special one at 100', () => {
+    expect(levelColor(1)).toBe('#94a3b8')
+    expect(levelColor(9)).toBe('#94a3b8')
+    expect(levelColor(10)).toBe('#d97b1e')
+    expect(levelColor(59)).toBe('#a855f7')
+    expect(levelColor(99)).toBe('#67e8f9')
+    expect(levelColor(100)).toBe('#fde047')
+  })
+  it('picks dark text on light badges', () => {
+    expect(levelTextColor(100)).toBe('#1e1b2e')
+    expect(levelTextColor(45)).toBe('#ffffff')
   })
 })

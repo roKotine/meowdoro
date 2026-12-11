@@ -39,3 +39,21 @@ export function levelFromTotalXp(totalXp: number): LevelInfo {
   }
   return { level, xpIntoLevel: level === MAX_LEVEL ? 0 : remaining, xpForThisLevel: xpToNextLevel(level) }
 }
+
+/** Badge colour per level band: 1-9, 10-19, ... 90-99, then 100. */
+const LEVEL_COLORS = [
+  '#94a3b8', '#d97b1e', '#48a148', '#22b8cf', '#3b82f6',
+  '#a855f7', '#f472b6', '#f05228', '#f5b700', '#67e8f9', '#fde047',
+]
+
+export function levelColor(level: number): string {
+  const band = Math.floor(Math.min(Math.max(level, 1), MAX_LEVEL) / 10)
+  return LEVEL_COLORS[band]
+}
+
+/** Text colour that stays readable on levelColor(level). */
+export function levelTextColor(level: number): string {
+  const hex = levelColor(level)
+  const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
+  return 0.299 * r + 0.587 * g + 0.114 * b > 170 ? '#1e1b2e' : '#ffffff'
+}

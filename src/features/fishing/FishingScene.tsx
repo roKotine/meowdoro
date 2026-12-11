@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { CatAvatar, spriteUrl } from '../../components/CatAvatar'
+import { LevelBadge } from '../../components/LevelBadge'
 import { WormIcon } from '../../components/WormIcon'
 import type { Look } from '../../core/cosmetics'
 import {
@@ -43,6 +44,10 @@ interface Props {
   rodSprite: string
   catBody: string
   look: Look
+  /** Shown above the cat: LV.7 username */
+  playerName: string
+  level: number | null
+  levelUpAt: number | null
   /** False while a dialog is open: the keyboard is left alone. */
   active: boolean
   /** Wiggly Worms left (null = still loading). */
@@ -59,7 +64,7 @@ interface Props {
  * fish inside the green zone until the progress bar fills.
  * Space works for everything (cast, hook, hold to reel).
  */
-export function FishingScene({ rodId, rodSprite, catBody, look, active, bait, onBait, onOutOfBait, onLanded }: Props) {
+export function FishingScene({ rodId, rodSprite, catBody, look, playerName, level, levelUpAt, active, bait, onBait, onOutOfBait, onLanded }: Props) {
   const [boxRef, width] = useWidth<HTMLDivElement>()
   const s = width / SCENE_W
 
@@ -253,7 +258,7 @@ export function FishingScene({ rodId, rodSprite, catBody, look, active, bait, on
         stopSound = null
       }
 
-      if (next.result === 'caught') void landRef.current(next.perfect)
+      if (next.result === 'caught') void landRef.current(next.perfect && tierRef.current !== 'trash')
       else if (next.result === 'escaped') getAway('THE FISH GOT AWAY...')
       else raf.current = requestAnimationFrame(tick)
     }
@@ -402,12 +407,27 @@ export function FishingScene({ rodId, rodSprite, catBody, look, active, bait, on
               />
             )}
 
+            {/* LV + name above the cat */}
+            {playerName && (
+              <div
+                className="pointer-events-none absolute flex -translate-x-1/2 items-center whitespace-nowrap"
+                style={{ left: P(CAT.x + 32), top: P(CAT.y - 8), gap: P(1.5), fontSize: Math.max(9, P(4.5)) }}
+              >
+                {level !== null && (
+                  <LevelBadge level={level} style={{ padding: `0 ${P(1.2)}px` }} />
+                )}
+                <span className="rounded-[2px] text-white" style={{ background: 'rgb(30 27 46 / 0.7)', padding: `0 ${P(1.2)}px` }}>
+                  {playerName}
+                </span>
+              </div>
+            )}
+
             {/* The cat on the dock, holding the rod */}
             <div
               className={`absolute ${phase === 'fight' ? 'rod-tug' : ''}`}
               style={{ left: P(CAT.x), top: P(CAT.y), width: P(64), height: P(64) }}
             >
-              <CatAvatar body={catBody} equipped={look.cosmetics} effects={look.effects} scale={s} />
+              <CatAvatar body={catBody} equipped={look.cosmetics} effects={look.effects} scale={s} levelUpAt={levelUpAt} />
               <img
                 src={spriteUrl(rodSprite)}
                 alt=""

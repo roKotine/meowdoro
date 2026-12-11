@@ -46,6 +46,9 @@ export interface InventoryEntry {
   quantity: number
   /** '' for normal items, otherwise the Unusual effect. */
   effect: UnusualEffect | ''
+  acquired_at: string
+  /** False until it's been equipped once: shows a NEW tag. */
+  equipped_once: boolean
 }
 
 export interface EquippedEntry {
@@ -222,7 +225,7 @@ export const api = {
 
   async getInventory(): Promise<InventoryEntry[]> {
     // Row level security already limits this to the logged-in player.
-    const { data, error } = await supabase.from('inventory').select('item_id, quantity, effect')
+    const { data, error } = await supabase.from('inventory').select('item_id, quantity, effect, acquired_at, equipped_once')
     if (error) throw new Error(error.message)
     return data
   },

@@ -1,7 +1,8 @@
 import { useState, type ReactNode } from 'react'
 import { spriteUrl } from '../../components/CatAvatar'
 import type { Look } from '../../core/cosmetics'
-import { TIER_COLORS, TIER_LABELS, TIER_ORDER } from '../../core/fishing'
+import { SHINY_TEXT, TIER_COLORS, TIER_LABELS, TIER_ORDER } from '../../core/fishing'
+import { levelFromTotalXp } from '../../core/progression'
 import { type LandResult, type Profile, type RodDef } from '../../lib/api'
 import { BaitDialog } from './BaitDialog'
 import { CatchDialog } from './CatchDialog'
@@ -13,6 +14,8 @@ import { useFishing } from './useFishing'
 
 interface Props {
   profile: Profile | null
+  /** When the player levelled up (ms), for the level-up effect. */
+  levelUpAt: number | null
   catBody: string
   look: Look
   onChanged: () => Promise<void>
@@ -24,7 +27,7 @@ interface Props {
  * Fishing tab (wireframe): minigame + fish tank on the left,
  * gear (rod, bobber, diary) + fish bucket on the right.
  */
-export function FishingPage({ profile, catBody, look, onChanged, onProfilePatch }: Props) {
+export function FishingPage({ profile, levelUpAt, catBody, look, onChanged, onProfilePatch }: Props) {
   const fishing = useFishing(onChanged)
   const [caught, setCaught] = useState<LandResult | null>(null)
   const [diaryOpen, setDiaryOpen] = useState(false)
@@ -36,7 +39,7 @@ export function FishingPage({ profile, catBody, look, onChanged, onProfilePatch 
   function onLanded(result: LandResult) {
     setCaught(result)
     void fishing.refresh()
-    void onChanged() // XP
+    // XP (and a level-up) is shown when the catch window closes, so it isn't hidden behind it.
   }
 
   return (
@@ -48,6 +51,9 @@ export function FishingPage({ profile, catBody, look, onChanged, onProfilePatch 
             rodSprite={rod.sprite}
             catBody={catBody}
             look={look}
+            playerName={profile?.username ?? ''}
+            level={profile ? levelFromTotalXp(profile.total_xp).level : null}
+            levelUpAt={levelUpAt}
             active={!caught && !diaryOpen && !baitOpen}
             bait={profile?.bait ?? null}
             onBait={(bait) => onProfilePatch({ bait })}
@@ -68,6 +74,7 @@ export function FishingPage({ profile, catBody, look, onChanged, onProfilePatch 
         {rod && fishing.data && (
           <GearPanel
             rod={rod}
+            shinyChance={fishing.data.settings.shiny_chance}
             bait={profile?.bait ?? null}
             onOpenBait={() => setBaitOpen('jar')}
             onOpenDiary={() => setDiaryOpen(true)}
@@ -84,6 +91,7 @@ export function FishingPage({ profile, catBody, look, onChanged, onProfilePatch 
           selling={fishing.selling !== null}
           onKeep={() => {
             if (caught.xp > 0) fishing.showGain('xp', caught.xp)
+            void onChanged()
             setCaught(null)
           }}
           onSell={async () => {
@@ -130,11 +138,14 @@ function FishTank({ className }: { className: string }) {
 /** Equipped rod + bobber, the rod's catch chances, and the diary button. */
 function GearPanel({
   rod,
+  shinyChance,
   bait,
   onOpenBait,
   onOpenDiary,
 }: {
   rod: RodDef
+  /** 0.001 = 0.1% */
+  shinyChance: number
   bait: number | null
   onOpenBait: () => void
   onOpenDiary: () => void
@@ -164,6 +175,12 @@ function GearPanel({
               <dd>{rod.odds[t]}%</dd>
             </div>
           ))}
+          <div className="border-line mt-1 flex justify-between gap-2 border-t-2 pt-1" title="Any fish (not trash) can be shiny">
+            <dt className="font-bold" style={{ color: SHINY_TEXT }}>
+              ★ SHINY
+            </dt>
+            <dd>{+(shinyChance * 100).toFixed(3)}%</dd>
+          </div>
         </dl>
         <div className="flex shrink-0 flex-col gap-2">
           <button
