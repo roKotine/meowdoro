@@ -17,6 +17,8 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
   const tierRank = (f: CaughtFish) => TIER_ORDER.indexOf(fishById.get(f.fish_id)?.tier ?? 'trash')
 
   // One row per fish; trash of the same kind stacks into one row (x2, x3...).
+  // Locked and unlocked trash stack separately, so a new catch can be sold
+  // without touching the pile kept for crafting.
   const rows: Row[] = []
   const trashRows = new Map<string, Row>()
   for (const f of bucket) {
@@ -24,13 +26,14 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
       rows.push({ f, ids: [f.id] })
       continue
     }
-    const stack = trashRows.get(f.fish_id)
+    const key = `${f.fish_id}:${f.locked}`
+    const stack = trashRows.get(key)
     if (stack) {
       stack.ids.push(f.id)
       if (f.id > stack.f.id) stack.f = f // newest catch decides where it sorts
     } else {
       const row = { f, ids: [f.id] }
-      trashRows.set(f.fish_id, row)
+      trashRows.set(key, row)
       rows.push(row)
     }
   }
@@ -120,7 +123,6 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
         {sorted.map(({ f, ids }) => {
           const def = fishById.get(f.fish_id)
           if (!def) return null
-          const isTrash = def.tier === 'trash'
           const count = ids.length
           const total = f.price * count
           const color = f.shiny ? SHINY_COLOR : TIER_COLORS[def.tier]
@@ -149,14 +151,11 @@ export function FishBucket({ fishing, coins }: { fishing: Fishing; coins: number
                   {f.perfect && <PerfectBadge />}
                 </div>
               </div>
-              {/* Trash is worth nothing: no lock */}
-              {!isTrash && (
-                <LockButton locked={f.locked} name={def.name} onToggle={() => void fishing.setLocked(f.id, !f.locked)} />
-              )}
+              <LockButton locked={f.locked} name={def.name} onToggle={() => void fishing.setLocked(ids, !f.locked)} />
               <button
                 className="pixel-btn flex shrink-0 flex-col items-center gap-0.5 px-2 py-1 text-[9px]"
-                disabled={busy || (!isTrash && f.locked)}
-                title={!isTrash && f.locked ? 'Unlock it to sell' : undefined}
+                disabled={busy || f.locked}
+                title={f.locked ? 'Unlock it to sell' : undefined}
                 onClick={() => void (count > 1 ? fishing.sellMany(f.id, ids) : fishing.sellOne(f.id))}
                 aria-label={`Sell ${count > 1 ? `${count} ` : ''}${def.name} for ${total} MeowCoins`}
               >

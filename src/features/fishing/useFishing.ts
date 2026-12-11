@@ -52,14 +52,15 @@ export function useFishing(onPlayerChanged: () => Promise<void>) {
     }
   }
 
-  /** Lock/unlock right away; put it back if the server says no. */
-  async function setLocked(id: number, locked: boolean) {
+  /** Lock/unlock right away (one fish, or a whole trash stack); put it back if the server says no. */
+  async function setLocked(ids: number[], locked: boolean) {
     setError(null)
-    setBucket((b) => b.map((f) => (f.id === id ? { ...f, locked } : f)))
+    const set = (value: boolean) => setBucket((b) => b.map((f) => (ids.includes(f.id) ? { ...f, locked: value } : f)))
+    set(locked)
     try {
-      await api.setFishLocked(id, locked)
+      await Promise.all(ids.map((id) => api.setFishLocked(id, locked)))
     } catch (e) {
-      setBucket((b) => b.map((f) => (f.id === id ? { ...f, locked: !locked } : f)))
+      set(!locked)
       setError(e instanceof Error ? e.message : 'Could not lock that fish.')
     }
   }
